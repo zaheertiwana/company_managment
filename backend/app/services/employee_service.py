@@ -1,0 +1,106 @@
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth.deps import CurrentUser
+from app.auth.permissions import Scope
+from app.auth.security import hash_password
+from app.models.employee import Employee
+from app.models.user import User
+from app.schemas.employee import EmployeeCreate, EmployeeUpdate
+from app.services.audit import record_audit_log
+
+
+async def list_employees(db: AsyncSession, current_user: CurrentUser, scope: Scope) -> list[Employee]:
+    query = select(Employee).where(Employee.deleted_at.is_(None))
+    if scope == Scope.OWN:
+        query = query.where(Employee.id == current_user.employee_id)
+    elif scope == Scope.TEAM:
+        query = query.where(
+            (Employee.manager_id == current_user.employee_id)
+            | (Employee.id == current_user.employee_id)
+        )
+    result = await db.execute(query.order_by(Employee.full_name))
+    return list(result.scalars().all())
+
+
+async def get_employee(db: AsyncSession, employee_id: uuid.UUID) -> Employee | None:
+    result = await db.execute(
+        select(Employee).where(Employee.id == employee_id, Employee.deleted_at.is_(None))
+    )
+    return result.scalar_one_or_none()
+
+
+async def create_employee(db: AsyncSession, current_user: CurrentUser, payload: EmployeeCreate) -> Employee:
+    user = User(email=payload.email, password_hash=hash_password(payload.password), role=payload.role)
+    db.add(user)
+    await db.flush()
+
+    employee = Employee(
+        user_id=user.id,
+        employee_code=payload.employee_code,
+        full_name=payload.full_name,
+        phone=payload.phone,
+        designation=payload.designation,
+        department_id=payload.department_id,
+        manager_id=payload.manager_id,
+        skills=payload.skills,
+        joining_date=payload.joining_date,
+        bio=payload.bio,
+    )
+    db.add(employee)
+    await db.flush()
+
+    await record_audit_log(
+        db,
+        user_id=current_user.id,
+        action="create",
+        entity_type="employee",
+        entity_id=employee.id,
+        new_value={"full_name": employee.full_name, "employee_code": employee.employee_code},
+    )
+    await db.commit()
+    await db.refresh(employee)
+    return employee
+
+
+async def update_employee(
+    db: AsyncSession, current_user: CurrentUser, employee: Employee, payload: EmployeeUpdate
+) -> Employee:
+    old_value = {
+        "employment_status": employee.employment_status.value,
+        "designation": employee.designation,
+    }
+    changes = payload.model_dump(exclude_unset=True)
+    for field, value in changes.items():
+        setattr(employee, field, value)
+
+    await record_audit_log(
+        db,
+        user_id=current_user.id,
+        action="update",
+        entity_type="employee",
+        entity_id=employee.id,
+        old_value=old_value,
+        new_value=changes,
+    )
+    await db.commit()
+    await db.refresh(employee)
+    return employee
+
+
+async def soft_delete_employee(db: AsyncSession, current_user: CurrentUser, employee: Employee) -> None:
+    from datetime import datetime, timezone
+
+    employee.deleted_at = datetime.now(timezone.utc)
+    await record_audit_log(
+        db,
+        user_id=current_user.id,
+        action="delete",
+        entity_type="employee",
+        entity_id=employee.id,
+        old_value={"deleted_at": None},
+        new_value={"deleted_at": employee.deleted_at.isoformat()},
+    )
+    await db.commit()

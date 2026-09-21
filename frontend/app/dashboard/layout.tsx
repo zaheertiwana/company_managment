@@ -1,0 +1,42 @@
+import { redirect } from "next/navigation";
+
+import { LogoutButton } from "@/components/dashboard/logout-button";
+import { NotificationBell } from "@/components/dashboard/notification-bell";
+import { Sidebar } from "@/components/dashboard/sidebar";
+import { ApiError, serverApiFetch } from "@/lib/server-api";
+import type { AppNotification, CurrentUser } from "@/types";
+
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  let user: CurrentUser;
+  try {
+    user = await serverApiFetch<CurrentUser>("/api/auth/me");
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) redirect("/login");
+    throw err;
+  }
+
+  const notifications = await serverApiFetch<AppNotification[]>("/api/notifications").catch(
+    () => [] as AppNotification[]
+  );
+
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar />
+      <div className="flex flex-1 flex-col">
+        <header className="flex items-center justify-between border-b border-border px-6 py-4">
+          <div className="text-sm text-muted-foreground">
+            Signed in as <span className="font-medium text-foreground">{user.email}</span>{" "}
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+              {user.role}
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <NotificationBell notifications={notifications} />
+            <LogoutButton />
+          </div>
+        </header>
+        <main className="flex-1 bg-background p-6">{children}</main>
+      </div>
+    </div>
+  );
+}
