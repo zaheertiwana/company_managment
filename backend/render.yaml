@@ -25,3 +25,5 @@ services:
         value: production
       - key: BUSINESS_TIMEZONE
         value: Asia/Karachi
+      - key: PYTHON_VERSION
+        value: 3.11.9
