@@ -5,6 +5,7 @@ const nextConfig = {
   // default .next — a shared build dir between two dev processes causes stale/mismatched
   // chunk hashes and the client 404s you've been seeing.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  output: "standalone",
   images: {
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },

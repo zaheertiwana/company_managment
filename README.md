@@ -99,3 +99,20 @@ Frontend → Vercel · Backend → Render · Database → Neon · Files → Clou
 
 CI (`.github/workflows/ci.yml`) runs backend tests against a throwaway Postgres container and
 a frontend typecheck + build on every push/PR to `main`.
+
+### Alternative: self-hosted on a VPS (e.g. Hostinger)
+
+If you're running this on a VPS that already hosts other sites/email, use `docker-compose.prod.yml`
+to keep it fully isolated — every container port is bound to `127.0.0.1` only, so nothing here is
+reachable from the internet except through your existing nginx as a reverse proxy on new subdomains.
+This never touches existing nginx server blocks, mail (Postfix/Dovecot), or other databases.
+
+1. Copy `.env.production.example` to `.env.production` and fill in real values (never commit it —
+   already in `.gitignore`).
+2. `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build`
+3. Add DNS A records for `app.yourcompany.com` and `api.yourcompany.com` pointing at the VPS IP.
+4. Copy `deploy/nginx-company-management.conf.example` to a **new** file in
+   `/etc/nginx/sites-available/` (don't edit existing site configs), update the domain names, symlink
+   it into `sites-enabled`, then `sudo nginx -t && sudo systemctl reload nginx`.
+5. `sudo certbot --nginx -d app.yourcompany.com -d api.yourcompany.com` — certbot only touches the
+   domains you list, existing certs are untouched.
