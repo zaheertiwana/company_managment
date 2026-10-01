@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+
     services:
       postgres:
         image: postgres:16-alpine
@@ -22,17 +23,22 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
     defaults:
       run:
         working-directory: backend
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
           cache-dependency-path: backend/requirements.txt
+
       - run: pip install -r requirements.txt
+
       - run: pytest -v
         env:
           JWT_SECRET: ci-test-secret
@@ -41,18 +47,53 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+
     defaults:
       run:
         working-directory: frontend
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
+
       - run: npm ci
+
       - run: npx tsc --noEmit
+
       - run: npm run build
         env:
           BACKEND_URL: http://localhost:8000
+
+  deploy:
+    name: Deploy to VPS
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+
+            cd /root/company-management
+
+            echo "Pulling latest code..."
+            git pull --ff-only origin main
+
+            echo "Building and restarting containers..."
+            docker compose up -d --build
+
+            echo "Checking containers..."
+            docker compose ps
+
+            echo "Deployment completed successfully!"
