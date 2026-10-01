@@ -23,14 +23,14 @@ export async function POST(request: NextRequest) {
 
   cookies().set(AUTH_COOKIES.access, access_token, {
     httpOnly: true,
-    secure: isProd,
+    secure: false,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 30,
   });
   cookies().set(AUTH_COOKIES.refresh, refresh_token, {
     httpOnly: true,
-    secure: isProd,
+    secure: false,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,

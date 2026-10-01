@@ -62,10 +62,10 @@ export async function middleware(request: NextRequest) {
       const response = NextResponse.next({ request: { headers: forwardedHeaders } });
       const isProd = process.env.NODE_ENV === "production";
       response.cookies.set(AUTH_COOKIES.access, access_token, {
-        httpOnly: true, secure: isProd, sameSite: "lax", path: "/", maxAge: 60 * 30,
+        httpOnly: true, secure: false, sameSite: "lax", path: "/", maxAge: 60 * 30,
       });
       response.cookies.set(AUTH_COOKIES.refresh, refresh_token, {
-        httpOnly: true, secure: isProd, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7,
+        httpOnly: true, secure: false, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7,
       });
       return response;
     } catch {
