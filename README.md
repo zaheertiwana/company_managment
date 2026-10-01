@@ -121,3 +121,4 @@ This never touches existing nginx server blocks, mail (Postfix/Dovecot), or othe
    `git add README.md`
     `git commit -m "Test automatic deployment"`
 `git push origin main`
+CI/CD automatic deployment test.
