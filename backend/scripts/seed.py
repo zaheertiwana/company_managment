@@ -39,6 +39,7 @@ async def seed() -> None:
             email="admin@company-management.dev",
             password_hash=hash_password("ChangeMe123!"),
             role=UserRole.ADMIN,
+            is_super_admin=True,
         )
         db.add(admin_user)
         await db.flush()

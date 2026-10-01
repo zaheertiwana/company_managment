@@ -1,5 +1,8 @@
+import { ShieldCheck } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DeleteButton } from "@/components/dashboard/delete-button";
 import { serverApiFetch } from "@/lib/server-api";
 import type { ContactMessage, CurrentUser, Department, UserAccount } from "@/types";
 
@@ -61,20 +64,47 @@ export default async function SettingsPage() {
                 <th className="px-6 py-3 font-medium">Role</th>
                 <th className="px-6 py-3 font-medium">Status</th>
                 <th className="px-6 py-3 font-medium">Last Login</th>
+                <th className="px-6 py-3 font-medium" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {users.map((u) => (
                 <tr key={u.id}>
-                  <td className="px-6 py-3 font-medium">{u.email}</td>
-                  <td className="px-6 py-3">
-                    <RoleSelect userId={u.id} currentRole={u.role} />
+                  <td className="px-6 py-3 font-medium">
+                    <div className="flex items-center gap-2">
+                      {u.email}
+                      {u.is_super_admin && (
+                        <Badge variant="secondary" className="gap-1">
+                          <ShieldCheck className="h-3 w-3" />
+                          Protected
+                        </Badge>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-3">
-                    <ActiveToggle userId={u.id} isActive={u.is_active} />
+                    {u.is_super_admin ? (
+                      <span className="text-sm text-muted-foreground">{u.role}</span>
+                    ) : (
+                      <RoleSelect userId={u.id} currentRole={u.role} />
+                    )}
+                  </td>
+                  <td className="px-6 py-3">
+                    {u.is_super_admin ? (
+                      <Badge variant="success">Active</Badge>
+                    ) : (
+                      <ActiveToggle userId={u.id} isActive={u.is_active} />
+                    )}
                   </td>
                   <td className="px-6 py-3 text-muted-foreground">
                     {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "Never"}
+                  </td>
+                  <td className="px-6 py-3 text-right">
+                    {!u.is_super_admin && u.id !== currentUser.id && (
+                      <DeleteButton
+                        url={`/api/users/${u.id}`}
+                        confirmMessage={`Delete ${u.email}? They will lose access immediately.`}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}

@@ -274,6 +274,7 @@ export interface UserAccount {
   email: string;
   role: UserRole;
   is_active: boolean;
+  is_super_admin: boolean;
   last_login_at: string | null;
 }
 

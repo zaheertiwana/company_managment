@@ -17,3 +17,15 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     throw err;
   }
 }
+
+export async function DELETE(_request: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    await serverApiFetch(`/api/users/${params.id}`, { method: "DELETE" });
+    return new NextResponse(null, { status: 204 });
+  } catch (err) {
+    if (err instanceof ApiError) {
+      return NextResponse.json(parseBackendError(err.message), { status: err.status });
+    }
+    throw err;
+  }
+}

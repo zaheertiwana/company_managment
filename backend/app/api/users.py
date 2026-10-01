@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CurrentUser, get_current_user
@@ -29,3 +29,13 @@ async def update_user(
     _scope: Scope = Depends(require_permission("users", "write")),
 ) -> UserOut:
     return await user_service.update_user(db, current_user, user_id, payload)
+
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(
+    user_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+    _scope: Scope = Depends(require_permission("users", "write")),
+) -> None:
+    await user_service.delete_user(db, current_user, user_id)

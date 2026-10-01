@@ -64,7 +64,7 @@ export function ActiveToggle({ userId, isActive }: { userId: string; isActive: b
       onClick={toggle}
       disabled={pending}
       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-        isActive ? "bg-emerald-100 text-emerald-800" : "bg-secondary text-secondary-foreground"
+        isActive ? "bg-success text-success-foreground" : "bg-secondary text-secondary-foreground"
       }`}
     >
       {isActive ? "Active" : "Inactive"}

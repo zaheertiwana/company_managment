@@ -4,40 +4,51 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    /* Soft neutral surface instead of stark white — easier on the eyes for long sessions. */
+    --background: 210 20% 98%;
+    --foreground: 222 20% 22%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 222 89% 55%;
+    --card-foreground: 222 20% 22%;
+    /* Muted, less saturated blue — a calm primary instead of a vivid/neon one. */
+    --primary: 221 55% 48%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
+    --secondary: 210 20% 95%;
+    --secondary-foreground: 222 20% 22%;
+    --muted: 210 20% 95%;
+    --muted-foreground: 215 15% 45%;
+    --accent: 210 22% 93%;
+    --accent-foreground: 222 20% 22%;
+    /* Softer red — still clearly "danger" without being harsh/neon. */
+    --destructive: 0 65% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
+    --border: 214 22% 90%;
+    --success: 152 45% 92%;
+    --success-foreground: 152 45% 26%;
+    --warning: 38 70% 90%;
+    --warning-foreground: 32 55% 32%;
     --radius: 0.6rem;
   }
 
   .dark {
-    --background: 222 47% 8%;
-    --foreground: 210 40% 98%;
-    --card: 222 47% 11%;
-    --card-foreground: 210 40% 98%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217 33% 20%;
+    --background: 222 25% 10%;
+    --foreground: 210 20% 92%;
+    --card: 222 22% 13%;
+    --card-foreground: 210 20% 92%;
+    --primary: 217 55% 58%;
+    --primary-foreground: 222 25% 12%;
+    --secondary: 217 20% 18%;
+    --secondary-foreground: 210 20% 92%;
+    --muted: 217 20% 18%;
+    --muted-foreground: 215 15% 65%;
+    --accent: 217 20% 20%;
+    --accent-foreground: 210 20% 92%;
+    --destructive: 0 55% 42%;
+    --destructive-foreground: 210 20% 95%;
+    --border: 217 20% 22%;
+    --success: 152 30% 20%;
+    --success-foreground: 152 45% 75%;
+    --warning: 38 35% 22%;
+    --warning-foreground: 38 60% 75%;
   }
 }
 
