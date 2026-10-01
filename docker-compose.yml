@@ -17,6 +17,10 @@ services:
     restart: unless-stopped
     env_file:
       - ./backend/.env
+    # Applies any pending Alembic migrations on every container start before serving
+    # traffic — safe/idempotent on an existing DB (no-op if already at head) and
+    # required for a fresh DB (creates the schema from scratch).
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     depends_on:
       - postgres
     networks:

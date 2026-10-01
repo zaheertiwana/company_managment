@@ -63,12 +63,20 @@ async def client():
 def make_user_employee(db_session):
     """Factory: create a (User, Employee) pair with a given role in one call."""
 
-    async def _make(email: str, role, *, password: str = "Secret123!", full_name: str = "Test User", **employee_kwargs):
+    async def _make(
+        email: str,
+        role,
+        *,
+        password: str = "Secret123!",
+        full_name: str = "Test User",
+        is_super_admin: bool = False,
+        **employee_kwargs,
+    ):
         from app.auth.security import hash_password
         from app.models.employee import Employee
         from app.models.user import User
 
-        user = User(email=email, password_hash=hash_password(password), role=role)
+        user = User(email=email, password_hash=hash_password(password), role=role, is_super_admin=is_super_admin)
         db_session.add(user)
         await db_session.flush()
 
