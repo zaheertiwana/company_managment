@@ -116,3 +116,8 @@ This never touches existing nginx server blocks, mail (Postfix/Dovecot), or othe
    it into `sites-enabled`, then `sudo nginx -t && sudo systemctl reload nginx`.
 5. `sudo certbot --nginx -d app.yourcompany.com -d api.yourcompany.com` — certbot only touches the
    domains you list, existing certs are untouched.
+### CI/CD deployment test
+
+   `git add README.md`
+    `git commit -m "Test automatic deployment"`
+`git push origin main`
