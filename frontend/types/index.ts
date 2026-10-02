@@ -22,6 +22,7 @@ export interface Employee {
   joining_date: string | null;
   employment_status: EmploymentStatus;
   bio: string | null;
+  is_super_admin: boolean;
   created_at: string;
   updated_at: string;
 }

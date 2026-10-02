@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
 
 import { DeleteButton } from "@/components/dashboard/delete-button";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +62,7 @@ export default async function EmployeeDetailPage({ params }: { params: { id: str
   const manager = allEmployees.find((e) => e.id === employee.manager_id);
   const totalHours = dailyWork.reduce((sum, entry) => sum + entry.hours_worked, 0);
   const completedTasks = tasks.filter((t) => t.status === "COMPLETED").length;
-  const canDelete = CAN_DELETE_ROLES.has(currentUser.role);
+  const canDelete = CAN_DELETE_ROLES.has(currentUser.role) && !employee.is_super_admin;
   const canEdit = CAN_EDIT_ROLES.has(currentUser.role);
 
   return (
@@ -71,6 +72,12 @@ export default async function EmployeeDetailPage({ params }: { params: { id: str
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-semibold">{employee.full_name}</h1>
             <Badge variant={STATUS_VARIANT[employee.employment_status]}>{employee.employment_status}</Badge>
+            {employee.is_super_admin && (
+              <Badge variant="secondary" className="gap-1">
+                <ShieldCheck className="h-3 w-3" />
+                Protected
+              </Badge>
+            )}
           </div>
           <p className="text-muted-foreground">
             {employee.designation ?? "—"} · {employee.employee_code}

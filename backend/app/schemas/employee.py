@@ -46,6 +46,9 @@ class EmployeeOut(BaseModel):
     joining_date: date | None
     employment_status: EmploymentStatus
     bio: str | None
+    # True when this employee's linked account is the protected Super Admin —
+    # the frontend uses this to hide the Delete button rather than let it 403.
+    is_super_admin: bool
     created_at: datetime
     updated_at: datetime
 

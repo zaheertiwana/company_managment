@@ -46,6 +46,19 @@ async def _generate_employee_code(db: AsyncSession) -> str:
     return f"EMP-{highest + 1:04d}"
 
 
+async def _attach_is_super_admin(db: AsyncSession, employees: list[Employee]) -> list[Employee]:
+    if not employees:
+        return employees
+    user_ids = [e.user_id for e in employees]
+    result = await db.execute(
+        select(User.id, User.is_super_admin).where(User.id.in_(user_ids), User.is_super_admin.is_(True))
+    )
+    super_admin_user_ids = {row[0] for row in result.all()}
+    for e in employees:
+        e.is_super_admin = e.user_id in super_admin_user_ids  # type: ignore[attr-defined]
+    return employees
+
+
 async def list_employees(db: AsyncSession, current_user: CurrentUser, scope: Scope) -> list[Employee]:
     query = select(Employee).where(Employee.deleted_at.is_(None))
     if scope == Scope.OWN:
@@ -56,14 +69,18 @@ async def list_employees(db: AsyncSession, current_user: CurrentUser, scope: Sco
             | (Employee.id == current_user.employee_id)
         )
     result = await db.execute(query.order_by(Employee.full_name))
-    return list(result.scalars().all())
+    employees = list(result.scalars().all())
+    return await _attach_is_super_admin(db, employees)
 
 
 async def get_employee(db: AsyncSession, employee_id: uuid.UUID) -> Employee | None:
     result = await db.execute(
         select(Employee).where(Employee.id == employee_id, Employee.deleted_at.is_(None))
     )
-    return result.scalar_one_or_none()
+    employee = result.scalar_one_or_none()
+    if employee is not None:
+        await _attach_is_super_admin(db, [employee])
+    return employee
 
 
 async def create_employee(db: AsyncSession, current_user: CurrentUser, payload: EmployeeCreate) -> Employee:
@@ -99,6 +116,7 @@ async def create_employee(db: AsyncSession, current_user: CurrentUser, payload: 
     await db.commit()
     await db.refresh(employee)
     employee.email = email  # type: ignore[attr-defined] # transient — for EmployeeCreateOut only
+    employee.is_super_admin = False  # type: ignore[attr-defined] # a brand-new account is never the Super Admin
     return employee
 
 
@@ -124,6 +142,7 @@ async def update_employee(
     )
     await db.commit()
     await db.refresh(employee)
+    await _attach_is_super_admin(db, [employee])
     return employee
 
 
