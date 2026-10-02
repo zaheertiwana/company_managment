@@ -109,6 +109,12 @@ async def update_employee(
 async def soft_delete_employee(db: AsyncSession, current_user: CurrentUser, employee: Employee) -> None:
     from datetime import datetime, timezone
 
+    from fastapi import HTTPException, status
+
+    user_result = await db.execute(select(User.is_super_admin).where(User.id == employee.user_id))
+    if user_result.scalar_one_or_none():
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "The Super Admin's employee profile cannot be deleted")
+
     employee.deleted_at = datetime.now(timezone.utc)
     await record_audit_log(
         db,

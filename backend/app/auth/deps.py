@@ -40,7 +40,9 @@ async def get_current_user(
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User not found or inactive")
 
-    emp_result = await db.execute(select(Employee.id).where(Employee.user_id == user.id))
+    emp_result = await db.execute(
+        select(Employee.id).where(Employee.user_id == user.id, Employee.deleted_at.is_(None))
+    )
     employee_id = emp_result.scalar_one_or_none()
 
     return CurrentUser(id=user.id, email=user.email, role=user.role, employee_id=employee_id)

@@ -18,12 +18,14 @@ export default async function ReportsPage() {
   const canSeeCompanyReport = currentUser.role === "ADMIN" || currentUser.role === "HR";
 
   const [companyReport, myReport, auditLogs] = await Promise.all([
-    canSeeCompanyReport ? serverApiFetch<CompanyReport>("/api/reports/company") : Promise.resolve(null),
+    canSeeCompanyReport
+      ? serverApiFetch<CompanyReport>("/api/reports/company").catch(() => null)
+      : Promise.resolve(null),
     currentUser.employee_id
-      ? serverApiFetch<EmployeeReport>(`/api/reports/employee/${currentUser.employee_id}`)
+      ? serverApiFetch<EmployeeReport>(`/api/reports/employee/${currentUser.employee_id}`).catch(() => null)
       : Promise.resolve(null),
     currentUser.role === "ADMIN"
-      ? serverApiFetch<AuditLogEntry[]>("/api/audit-logs")
+      ? serverApiFetch<AuditLogEntry[]>("/api/audit-logs").catch(() => [] as AuditLogEntry[])
       : Promise.resolve([] as AuditLogEntry[]),
   ]);
 
