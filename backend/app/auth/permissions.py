@@ -118,6 +118,10 @@ PERMISSION_MATRIX: dict[str, dict[str, dict[UserRole, Scope]]] = {
         }
     },
     "public_portfolio": {"write": {UserRole.ADMIN: Scope.ALL}},
+    "meeting_notes": {
+        "read": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM},
+        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN},
+    },
     "settings": {"write": {UserRole.ADMIN: Scope.ALL}},
 }
 

@@ -278,6 +278,18 @@ export interface UserAccount {
   last_login_at: string | null;
 }
 
+export interface MeetingNote {
+  id: string;
+  project_id: string | null;
+  title: string;
+  meeting_date: string;
+  attendees: string | null;
+  notes: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ContactMessage {
   id: string;
   name: string;

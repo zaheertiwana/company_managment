@@ -11,9 +11,12 @@ import {
   Wrench,
   FileBarChart,
   Settings,
+  StickyNote,
 } from "lucide-react";
 
-const NAV_ITEMS = [
+import type { UserRole } from "@/types";
+
+const NAV_ITEMS: { href: string; label: string; icon: typeof LayoutDashboard; roles?: UserRole[] }[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/employees", label: "Employees", icon: Users },
   { href: "/dashboard/projects", label: "Projects", icon: FolderKanban },
@@ -21,18 +24,21 @@ const NAV_ITEMS = [
   { href: "/dashboard/attendance", label: "Attendance", icon: Clock },
   { href: "/dashboard/daily-work", label: "Daily Work", icon: NotebookPen },
   { href: "/dashboard/leave-requests", label: "Leave Requests", icon: CalendarOff },
+  { href: "/dashboard/meeting-notes", label: "Meeting Notes", icon: StickyNote, roles: ["ADMIN", "HR", "MANAGER"] },
   { href: "/dashboard/clients", label: "Clients", icon: Building2 },
   { href: "/dashboard/services", label: "Services", icon: Wrench },
   { href: "/dashboard/reports", label: "Reports", icon: FileBarChart },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
-export function Sidebar() {
+export function Sidebar({ role }: { role: UserRole }) {
+  const items = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role));
+
   return (
     <aside className="hidden w-64 shrink-0 border-r border-border bg-card px-4 py-6 md:block">
       <div className="mb-8 px-2 text-lg font-semibold">Company Management</div>
       <nav className="flex flex-col gap-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => (
+        {items.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}

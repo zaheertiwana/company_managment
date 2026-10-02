@@ -8,6 +8,7 @@ from app.models.department import Department
 from app.models.document import Document
 from app.models.employee import Employee
 from app.models.leave import LeaveRequest
+from app.models.meeting_note import MeetingNote
 from app.models.notification import Notification
 from app.models.project import Project, ProjectMember, ProjectService
 from app.models.service import Service
@@ -26,6 +27,7 @@ __all__ = [
     "Document",
     "Employee",
     "LeaveRequest",
+    "MeetingNote",
     "Notification",
     "Project",
     "ProjectMember",
