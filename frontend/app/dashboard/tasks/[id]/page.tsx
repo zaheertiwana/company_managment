@@ -5,7 +5,7 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, serverApiFetch } from "@/lib/server-api";
-import type { CurrentUser, DailyWorkUpdate, Employee, Project, Task } from "@/types";
+import type { CurrentUser, DailyWorkUpdate, Employee, Milestone, Project, Task } from "@/types";
 
 import { TaskDetailsCard } from "./task-details-card";
 import { TaskStatusControl } from "./task-status-control";
@@ -21,10 +21,11 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
     throw err;
   }
 
-  const [project, employees, relatedWork] = await Promise.all([
+  const [project, employees, relatedWork, milestones] = await Promise.all([
     serverApiFetch<Project>(`/api/projects/${task.project_id}`).catch(() => null),
     serverApiFetch<Employee[]>("/api/employees").catch(() => [] as Employee[]),
     serverApiFetch<DailyWorkUpdate[]>(`/api/daily-work?task_id=${task.id}`).catch(() => [] as DailyWorkUpdate[]),
+    serverApiFetch<Milestone[]>(`/api/milestones?project_id=${task.project_id}`).catch(() => [] as Milestone[]),
   ]);
   const assignees = employees.filter((e) => task.assignee_ids.includes(e.id));
   const creator = employees.find((e) => e.id === task.created_by);
@@ -66,6 +67,7 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
         assignees={assignees}
         creator={creator}
         employees={employees}
+        milestones={milestones}
         canEdit={canFullyManage}
       />
 

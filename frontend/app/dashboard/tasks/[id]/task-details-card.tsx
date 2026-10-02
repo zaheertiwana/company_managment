@@ -6,7 +6,7 @@ import { Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Employee, Task } from "@/types";
+import type { Employee, Milestone, Task } from "@/types";
 
 import { EditTaskForm } from "./edit-task-form";
 
@@ -15,15 +15,18 @@ export function TaskDetailsCard({
   assignees,
   creator,
   employees,
+  milestones,
   canEdit,
 }: {
   task: Task;
   assignees: Employee[];
   creator: Employee | undefined;
   employees: Employee[];
+  milestones: Milestone[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const milestone = task.milestone_id ? milestones.find((m) => m.id === task.milestone_id) : undefined;
 
   if (editing) {
     return (
@@ -32,7 +35,7 @@ export function TaskDetailsCard({
           <CardTitle>Edit Task</CardTitle>
         </CardHeader>
         <CardContent>
-          <EditTaskForm task={task} employees={employees} onDone={() => setEditing(false)} />
+          <EditTaskForm task={task} employees={employees} milestones={milestones} onDone={() => setEditing(false)} />
         </CardContent>
       </Card>
     );
@@ -69,6 +72,10 @@ export function TaskDetailsCard({
         <div>
           <p className="text-muted-foreground">Created By</p>
           <p>{creator?.full_name ?? "—"}</p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">Milestone</p>
+          <p>{milestone ? `Step ${milestone.sequence}: ${milestone.title}` : "—"}</p>
         </div>
         <div>
           <p className="text-muted-foreground">Due Date</p>

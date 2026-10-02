@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast-provider";
 import { MultiEmployeeSelect } from "@/components/dashboard/multi-employee-select";
-import type { Employee, Task } from "@/types";
+import type { Employee, Milestone, Task } from "@/types";
 
 const schema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -20,6 +20,7 @@ const schema = z.object({
   start_date: z.string().optional(),
   due_date: z.string().optional(),
   estimated_hours: z.string().optional(),
+  milestone_id: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -27,10 +28,12 @@ type FormValues = z.infer<typeof schema>;
 export function EditTaskForm({
   task,
   employees,
+  milestones,
   onDone,
 }: {
   task: Task;
   employees: Employee[];
+  milestones: Milestone[];
   onDone: () => void;
 }) {
   const router = useRouter();
@@ -52,6 +55,7 @@ export function EditTaskForm({
       start_date: task.start_date ?? "",
       due_date: task.due_date ?? "",
       estimated_hours: task.estimated_hours != null ? String(task.estimated_hours) : "",
+      milestone_id: task.milestone_id ?? "",
     },
   });
 
@@ -66,6 +70,7 @@ export function EditTaskForm({
           title: values.title,
           description: values.description || null,
           assignee_ids: assigneeIds,
+          milestone_id: values.milestone_id || null,
           priority: values.priority,
           start_date: values.start_date || null,
           due_date: values.due_date || null,
@@ -139,6 +144,30 @@ export function EditTaskForm({
           <Input id="due_date" type="date" {...register("due_date")} />
         </div>
       </div>
+
+      {milestones.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="milestone_id">Milestone</Label>
+          <select
+            id="milestone_id"
+            className="flex h-10 w-full max-w-xs rounded-md border border-border bg-background px-3 text-sm"
+            {...register("milestone_id")}
+          >
+            <option value="">No milestone</option>
+            {[...milestones]
+              .sort((a, b) => a.sequence - b.sequence)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  Step {m.sequence}: {m.title}
+                </option>
+              ))}
+          </select>
+          <p className="text-xs text-muted-foreground">
+            Milestones must be completed in order — this task's status can't move off "To Do" until any
+            earlier milestone in the project is done.
+          </p>
+        </div>
+      )}
 
       {serverError && <p className="text-sm text-destructive">{serverError}</p>}
       <div className="flex gap-2">

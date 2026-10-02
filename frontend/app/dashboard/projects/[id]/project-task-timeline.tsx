@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast-provider";
 import { MultiEmployeeSelect } from "@/components/dashboard/multi-employee-select";
-import type { Employee, Task, TaskStatus } from "@/types";
+import type { Employee, Milestone, Task, TaskStatus } from "@/types";
 
 const STATUS_VARIANT: Record<TaskStatus, "success" | "secondary" | "warning" | "destructive" | "outline"> = {
   TODO: "outline",
@@ -37,6 +37,7 @@ const schema = z.object({
   start_date: z.string().optional(),
   due_date: z.string().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]),
+  milestone_id: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -44,10 +45,12 @@ type FormValues = z.infer<typeof schema>;
 function AddTimelineItemForm({
   projectId,
   employees,
+  milestones,
   onDone,
 }: {
   projectId: string;
   employees: Employee[];
+  milestones: Milestone[];
   onDone: () => void;
 }) {
   const router = useRouter();
@@ -73,6 +76,7 @@ function AddTimelineItemForm({
           project_id: projectId,
           title: values.title,
           assignee_ids: assigneeIds,
+          milestone_id: values.milestone_id || null,
           priority: values.priority,
           start_date: values.start_date || null,
           due_date: values.due_date || null,
@@ -106,6 +110,25 @@ function AddTimelineItemForm({
           <MultiEmployeeSelect employees={employees} selected={assigneeIds} onChange={setAssigneeIds} />
         </div>
       </div>
+      {milestones.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="timeline-milestone">Milestone (optional)</Label>
+          <select
+            id="timeline-milestone"
+            className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
+            {...register("milestone_id")}
+          >
+            <option value="">No milestone</option>
+            {[...milestones]
+              .sort((a, b) => a.sequence - b.sequence)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  Step {m.sequence}: {m.title}
+                </option>
+              ))}
+          </select>
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="timeline-start">Start</Label>
@@ -147,15 +170,18 @@ export function ProjectTaskTimeline({
   tasks,
   employees,
   employeeById,
+  milestones,
   canEdit,
 }: {
   projectId: string;
   tasks: Task[];
   employees: Employee[];
   employeeById: Map<string, Employee>;
+  milestones: Milestone[];
   canEdit: boolean;
 }) {
   const [adding, setAdding] = useState(false);
+  const milestoneById = new Map(milestones.map((m) => [m.id, m]));
 
   // Scheduled tasks first (earliest start/due date first), unscheduled ones at the end.
   const sorted = [...tasks].sort((a, b) => {
@@ -181,7 +207,12 @@ export function ProjectTaskTimeline({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {adding && (
-          <AddTimelineItemForm projectId={projectId} employees={employees} onDone={() => setAdding(false)} />
+          <AddTimelineItemForm
+            projectId={projectId}
+            employees={employees}
+            milestones={milestones}
+            onDone={() => setAdding(false)}
+          />
         )}
         {sorted.length === 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -193,6 +224,7 @@ export function ProjectTaskTimeline({
               const assignees = task.assignee_ids
                 .map((id) => employeeById.get(id)?.full_name)
                 .filter(Boolean) as string[];
+              const milestone = task.milestone_id ? milestoneById.get(task.milestone_id) : undefined;
               return (
                 <li key={task.id}>
                   <Link href={`/dashboard/tasks/${task.id}`} className="text-sm font-medium hover:underline">
@@ -203,6 +235,11 @@ export function ProjectTaskTimeline({
                       {formatRange(task.start_date, task.due_date)}
                     </span>
                     <Badge variant={STATUS_VARIANT[task.status]}>{task.status.replace("_", " ")}</Badge>
+                    {milestone && (
+                      <Badge variant="outline">
+                        Step {milestone.sequence}: {milestone.title}
+                      </Badge>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {assignees.length > 0 ? assignees.join(", ") : "Unassigned"}

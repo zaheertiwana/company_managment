@@ -122,6 +122,13 @@ PERMISSION_MATRIX: dict[str, dict[str, dict[UserRole, Scope]]] = {
         "read": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM},
         "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN},
     },
+    "milestones": {
+        "read": {
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN,
+            UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
+        },
+        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN},
+    },
     "settings": {"write": {UserRole.ADMIN: Scope.ALL}},
 }
 

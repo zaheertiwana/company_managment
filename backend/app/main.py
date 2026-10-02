@@ -18,6 +18,7 @@ from app.api import (
     employees,
     leave_requests,
     meeting_notes,
+    milestones,
     notifications,
     projects,
     public,
@@ -90,6 +91,7 @@ app.include_router(daily_work.router)
 app.include_router(documents.router)
 app.include_router(leave_requests.router)
 app.include_router(meeting_notes.router)
+app.include_router(milestones.router)
 app.include_router(notifications.router)
 app.include_router(audit_logs.router)
 app.include_router(reports.router)

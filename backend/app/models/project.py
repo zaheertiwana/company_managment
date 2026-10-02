@@ -51,6 +51,7 @@ class Project(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     timeline_events: Mapped[list["ProjectTimeline"]] = relationship(
         back_populates="project", cascade="all, delete-orphan"
     )
+    milestones: Mapped[list["Milestone"]] = relationship(back_populates="project")
 
 
 class ProjectMember(UUIDPKMixin, Base):

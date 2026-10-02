@@ -41,6 +41,15 @@ class TaskStatus(str, enum.Enum):
     CANCELLED = "CANCELLED"
 
 
+class MilestoneStatus(str, enum.Enum):
+    """Derived from the milestone's tasks, never stored directly — see
+    milestone_service._derive_status."""
+
+    NOT_STARTED = "NOT_STARTED"
+    IN_PROGRESS = "IN_PROGRESS"
+    COMPLETED = "COMPLETED"
+
+
 class DailyWorkStatus(str, enum.Enum):
     IN_PROGRESS = "IN_PROGRESS"
     COMPLETED = "COMPLETED"

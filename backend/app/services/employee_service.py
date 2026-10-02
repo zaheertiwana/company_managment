@@ -12,6 +12,7 @@ from app.models.employee import Employee
 from app.models.user import User
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate
 from app.services.audit import record_audit_log
+from app.utils.serialization import jsonable_dict
 
 _EMPLOYEE_CODE_RE = re.compile(r"(?:seed-)?EMP-(\d+)$")
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9]")
@@ -138,7 +139,7 @@ async def update_employee(
         entity_type="employee",
         entity_id=employee.id,
         old_value=old_value,
-        new_value=changes,
+        new_value=jsonable_dict(changes),
     )
     await db.commit()
     await db.refresh(employee)

@@ -24,6 +24,9 @@ class Task(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     created_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("employees.id"), nullable=False
     )
+    milestone_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("milestones.id"), nullable=True
+    )
     priority: Mapped[Priority] = mapped_column(
         Enum(Priority, name="priority"), default=Priority.MEDIUM, nullable=False
     )

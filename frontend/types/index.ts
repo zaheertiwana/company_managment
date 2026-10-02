@@ -314,6 +314,7 @@ export interface Task {
   description: string | null;
   assigned_to: string | null;
   assignee_ids: string[];
+  milestone_id: string | null;
   created_by: string;
   priority: Priority;
   status: TaskStatus;
@@ -322,6 +323,23 @@ export interface Task {
   completed_date: string | null;
   estimated_hours: number | null;
   actual_hours: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type MilestoneStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+
+export interface Milestone {
+  id: string;
+  project_id: string;
+  title: string;
+  description: string | null;
+  sequence: number;
+  due_date: string | null;
+  created_by: string;
+  status: MilestoneStatus;
+  task_count: number;
+  completed_task_count: number;
   created_at: string;
   updated_at: string;
 }

@@ -13,6 +13,8 @@ class TaskCreate(BaseModel):
     # The full set of employees working on this task (replaces the old single
     # assigned_to field — a task can now have multiple assignees).
     assignee_ids: list[uuid.UUID] | None = None
+    # Optional checkpoint this task belongs to (must be in the same project).
+    milestone_id: uuid.UUID | None = None
     priority: Priority = Priority.MEDIUM
     start_date: date | None = None
     due_date: date | None = None
@@ -24,6 +26,7 @@ class TaskUpdate(BaseModel):
     description: str | None = None
     # When provided, replaces the task's full assignee set.
     assignee_ids: list[uuid.UUID] | None = None
+    milestone_id: uuid.UUID | None = None
     priority: Priority | None = None
     status: TaskStatus | None = None
     start_date: date | None = None
@@ -41,6 +44,7 @@ class TaskOut(BaseModel):
     # null). New code should use assignee_ids.
     assigned_to: uuid.UUID | None
     assignee_ids: list[uuid.UUID]
+    milestone_id: uuid.UUID | None
     created_by: uuid.UUID
     priority: Priority
     status: TaskStatus

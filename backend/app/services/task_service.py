@@ -12,6 +12,7 @@ from app.models.task import Task
 from app.models.task_assignee import TaskAssignee
 from app.schemas.task import TaskCreate, TaskUpdate
 from app.services.audit import record_audit_log
+from app.services.milestone_service import check_sequential_gate
 from app.services.notification_service import notify_employee
 from app.utils.serialization import jsonable_dict
 
@@ -123,6 +124,9 @@ async def update_task(db: AsyncSession, current_user: CurrentUser, task: Task, p
 
     for field, value in changes.items():
         setattr(task, field, value)
+
+    if "status" in changes and task.status != TaskStatus.TODO and task.milestone_id is not None:
+        await check_sequential_gate(db, task.project_id, task.milestone_id)
 
     if changes.get("status") == TaskStatus.COMPLETED and task.completed_date is None:
         task.completed_date = date.today()
