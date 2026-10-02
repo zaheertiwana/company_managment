@@ -26,7 +26,12 @@ export default async function DailyWorkPage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Daily Work</h1>
 
-      <DailyWorkForm projects={projects} tasks={tasks} employees={canLogForOthers ? employees : undefined} />
+      <DailyWorkForm
+        projects={projects}
+        tasks={tasks}
+        employees={canLogForOthers ? employees : undefined}
+        allowSelf={!currentUser.is_super_admin}
+      />
 
       <Card>
         <CardHeader>

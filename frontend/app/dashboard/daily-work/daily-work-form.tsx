@@ -31,17 +31,25 @@ export function DailyWorkForm({
   projects,
   tasks,
   employees,
+  allowSelf = true,
 }: {
   projects: Project[];
   tasks: Task[];
   /** When provided (ADMIN/HR), shows an employee picker to log work on their behalf. */
   employees?: Employee[];
+  /** False for the Super Admin account — it doesn't do assignable work, so it must
+   * pick a real employee rather than defaulting to logging work for itself. */
+  allowSelf?: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+
+  const formSchema = allowSelf
+    ? schema
+    : schema.extend({ employee_id: z.string().min(1, "Select an employee") });
 
   const {
     register,
@@ -50,7 +58,7 @@ export function DailyWorkForm({
     reset,
     formState: { errors },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       work_date: new Date().toISOString().slice(0, 10),
       status: "IN_PROGRESS",
@@ -114,13 +122,14 @@ export function DailyWorkForm({
                 className="flex h-10 w-full max-w-xs rounded-md border border-border bg-background px-3 text-sm"
                 {...register("employee_id")}
               >
-                <option value="">Myself</option>
+                <option value="">{allowSelf ? "Myself" : "Select an employee"}</option>
                 {employees.filter((e) => !e.is_super_admin).map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.full_name}
                   </option>
                 ))}
               </select>
+              {errors.employee_id && <p className="text-sm text-destructive">{errors.employee_id.message}</p>}
             </div>
           )}
 
