@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -124,6 +125,11 @@ export function MessagesClient({
     );
   };
 
+  const closeConversation = () => {
+    setActiveContact(null);
+    setMessages([]);
+  };
+
   const handleSend = async () => {
     const body = draft.trim();
     if (!body || !activeContact) return;
@@ -240,12 +246,21 @@ export function MessagesClient({
           <>
             <div className="flex items-center gap-3 border-b border-border p-3">
               <Bubble name={activeContact.full_name} />
-              <div>
-                <p className="text-sm font-medium">{activeContact.full_name}</p>
-                <p className="text-xs text-muted-foreground">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{activeContact.full_name}</p>
+                <p className="truncate text-xs text-muted-foreground">
                   {activeContact.designation ?? activeContact.email}
                 </p>
               </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={closeConversation}
+                title="Close chat"
+                aria-label="Close chat"
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4">
