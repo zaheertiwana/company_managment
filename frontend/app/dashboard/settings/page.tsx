@@ -8,6 +8,8 @@ import type { ContactMessage, CurrentUser, Department, UserAccount } from "@/typ
 
 import { DepartmentForm } from "./department-form";
 import { ActiveToggle, RoleSelect } from "./role-select";
+import { ResetPasswordButton } from "./reset-password-button";
+import { UnlockButton } from "./unlock-button";
 
 export default async function SettingsPage() {
   const currentUser = await serverApiFetch<CurrentUser>("/api/auth/me");
@@ -89,22 +91,35 @@ export default async function SettingsPage() {
                     )}
                   </td>
                   <td className="px-6 py-3">
-                    {u.is_super_admin ? (
-                      <Badge variant="success">Active</Badge>
-                    ) : (
-                      <ActiveToggle userId={u.id} isActive={u.is_active} />
-                    )}
+                    <div className="flex flex-col items-start gap-1">
+                      {u.is_super_admin ? (
+                        <Badge variant="success">Active</Badge>
+                      ) : (
+                        <ActiveToggle userId={u.id} isActive={u.is_active} />
+                      )}
+                      {u.is_locked && (
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="destructive">Locked</Badge>
+                          <UnlockButton userId={u.id} />
+                        </div>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-3 text-muted-foreground">
                     {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "Never"}
                   </td>
                   <td className="px-6 py-3 text-right">
-                    {!u.is_super_admin && u.id !== currentUser.id && (
-                      <DeleteButton
-                        url={`/api/users/${u.id}`}
-                        confirmMessage={`Delete ${u.email}? They will lose access immediately.`}
-                      />
-                    )}
+                    <div className="flex items-center justify-end gap-2">
+                      {currentUser.is_super_admin && (
+                        <ResetPasswordButton userId={u.id} email={u.email} />
+                      )}
+                      {!u.is_super_admin && u.id !== currentUser.id && (
+                        <DeleteButton
+                          url={`/api/users/${u.id}`}
+                          confirmMessage={`Delete ${u.email}? They will lose access immediately.`}
+                        />
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

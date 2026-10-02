@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, String
+from sqlalchemy import Boolean, DateTime, Enum, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -20,7 +20,15 @@ class User(UUIDPKMixin, TimestampMixin, Base):
     # via the seed script or a direct DB operation, never exposed on UserUpdate.
     is_super_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Lockout after repeated failed logins — never applies to the Super Admin (see
+    # auth_service.authenticate_user).
+    failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     employee: Mapped["Employee | None"] = relationship(
         back_populates="user", uselist=False, foreign_keys="Employee.user_id"
     )
+
+    @property
+    def is_locked(self) -> bool:
+        return self.locked_at is not None

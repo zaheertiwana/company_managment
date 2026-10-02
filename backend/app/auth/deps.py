@@ -21,6 +21,7 @@ class CurrentUser:
     email: str
     role: UserRole
     employee_id: uuid.UUID | None
+    is_super_admin: bool = False
 
 
 async def get_current_user(
@@ -45,7 +46,10 @@ async def get_current_user(
     )
     employee_id = emp_result.scalar_one_or_none()
 
-    return CurrentUser(id=user.id, email=user.email, role=user.role, employee_id=employee_id)
+    return CurrentUser(
+        id=user.id, email=user.email, role=user.role, employee_id=employee_id,
+        is_super_admin=user.is_super_admin,
+    )
 
 
 def require_roles(*roles: UserRole):

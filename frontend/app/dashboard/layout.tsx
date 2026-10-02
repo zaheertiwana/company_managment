@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { ChangePasswordButton } from "@/components/dashboard/change-password-button";
 import { LogoutButton } from "@/components/dashboard/logout-button";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { Sidebar } from "@/components/dashboard/sidebar";
@@ -34,6 +35,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </div>
             <div className="flex items-center gap-1">
               <NotificationBell notifications={notifications} />
+              <ChangePasswordButton />
               <LogoutButton />
             </div>
           </header>

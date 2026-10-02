@@ -25,3 +25,9 @@ class CurrentUserResponse(BaseModel):
     email: EmailStr
     role: UserRole
     employee_id: uuid.UUID | None = None
+    is_super_admin: bool = False
+
+
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str

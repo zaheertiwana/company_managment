@@ -5,6 +5,7 @@ export interface CurrentUser {
   email: string;
   role: UserRole;
   employee_id: string | null;
+  is_super_admin: boolean;
 }
 
 export type EmploymentStatus = "ACTIVE" | "INACTIVE" | "ON_LEAVE" | "TERMINATED";
@@ -277,6 +278,8 @@ export interface UserAccount {
   is_active: boolean;
   is_super_admin: boolean;
   last_login_at: string | null;
+  failed_login_attempts: number;
+  is_locked: boolean;
 }
 
 export interface MeetingNote {

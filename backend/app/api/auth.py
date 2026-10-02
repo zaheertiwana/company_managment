@@ -3,8 +3,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CurrentUser, get_current_user
 from app.database import get_db
-from app.schemas.auth import CurrentUserResponse, LoginRequest, RefreshRequest, TokenResponse
-from app.services.auth_service import authenticate_user, issue_tokens, refresh_access_token
+from app.schemas.auth import ChangePasswordRequest, CurrentUserResponse, LoginRequest, RefreshRequest, TokenResponse
+from app.services import auth_service
+from app.services.auth_service import issue_tokens, refresh_access_token
 from app.utils.rate_limit import limiter
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -13,9 +14,10 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 @router.post("/login", response_model=TokenResponse)
 @limiter.limit("10/minute")
 async def login(request: Request, payload: LoginRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
-    user = await authenticate_user(db, payload.email, payload.password)
-    if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
+    try:
+        user = await auth_service.authenticate_user(db, payload.email, payload.password)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from exc
 
     from datetime import datetime, timezone
 
@@ -50,4 +52,14 @@ async def me(current_user: CurrentUser = Depends(get_current_user)) -> CurrentUs
         email=current_user.email,
         role=current_user.role,
         employee_id=current_user.employee_id,
+        is_super_admin=current_user.is_super_admin,
     )
+
+
+@router.put("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_password(
+    payload: ChangePasswordRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+) -> None:
+    await auth_service.change_own_password(db, current_user, payload.old_password, payload.new_password)

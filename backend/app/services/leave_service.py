@@ -8,12 +8,30 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import CurrentUser
 from app.auth.permissions import Scope
 from app.models.employee import Employee
-from app.models.enums import LeaveStatus
+from app.models.enums import LeaveStatus, UserRole
 from app.models.leave import LeaveRequest
+from app.models.user import User
 from app.schemas.leave import LeaveRequestCreate, LeaveRequestEdit
 from app.utils.serialization import jsonable_dict
 from app.services.audit import record_audit_log
 from app.services.notification_service import notify_employee
+
+
+async def _notify_admins_and_hr(db: AsyncSession, leave: LeaveRequest, requester_name: str) -> None:
+    result = await db.execute(
+        select(Employee.id).join(User, User.id == Employee.user_id).where(
+            User.role.in_([UserRole.ADMIN, UserRole.HR]), User.is_active.is_(True)
+        )
+    )
+    for (reviewer_employee_id,) in result.all():
+        await notify_employee(
+            db, reviewer_employee_id,
+            type="leave_requested",
+            title="New leave request",
+            message=f"{requester_name} requested {leave.leave_type.value.lower()} leave "
+                     f"({leave.start_date.isoformat()} – {leave.end_date.isoformat()}).",
+            entity_type="leave_request", entity_id=leave.id,
+        )
 
 
 async def list_leave_requests(
@@ -46,6 +64,11 @@ async def create_leave_request(
     leave = LeaveRequest(employee_id=current_user.employee_id, **payload.model_dump())
     db.add(leave)
     await db.flush()
+
+    name_result = await db.execute(select(Employee.full_name).where(Employee.id == current_user.employee_id))
+    requester_name = name_result.scalar_one_or_none() or current_user.email
+    await _notify_admins_and_hr(db, leave, requester_name)
+
     await record_audit_log(
         db, user_id=current_user.id, action="create", entity_type="leave_request",
         entity_id=leave.id, new_value={"leave_type": leave.leave_type.value, "status": leave.status.value},
