@@ -7,10 +7,10 @@ from app.models.enums import EmploymentStatus, UserRole
 
 
 class EmployeeCreate(BaseModel):
+    # employee_code is intentionally absent — it's auto-generated server-side.
     email: EmailStr
     password: str
     role: UserRole = UserRole.EMPLOYEE
-    employee_code: str
     full_name: str
     phone: str | None = None
     designation: str | None = None

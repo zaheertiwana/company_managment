@@ -16,13 +16,12 @@ async def test_admin_can_create_employee(client, make_user_employee, login):
         json={
             "email": "newhire@t.dev",
             "password": "Secret123!",
-            "employee_code": "NEW-1",
             "full_name": "New Hire",
         },
     )
 
     assert res.status_code == 201, res.text
-    assert res.json()["employee_code"] == "NEW-1"
+    assert res.json()["employee_code"] == "EMP-0001"
 
 
 async def test_employee_cannot_create_employee(client, make_user_employee, login):

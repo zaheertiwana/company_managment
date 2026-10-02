@@ -16,7 +16,6 @@ const schema = z.object({
   full_name: z.string().min(1, "Name is required"),
   email: z.string().email("Enter a valid email"),
   password: z.string().min(8, "Password must be at least 8 characters"),
-  employee_code: z.string().min(1, "Employee code is required"),
   role: z.enum(["ADMIN", "HR", "MANAGER", "EMPLOYEE", "INTERN"]),
   designation: z.string().optional(),
   phone: z.string().optional(),
@@ -91,18 +90,13 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
               {errors.full_name && <p className="text-sm text-destructive">{errors.full_name.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="employee_code">Employee Code</Label>
-              <Input id="employee_code" {...register("employee_code")} />
-              {errors.employee_code && <p className="text-sm text-destructive">{errors.employee_code.message}</p>}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" {...register("email")} />
               {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="password">Temporary Password</Label>
               <Input id="password" type="password" {...register("password")} />

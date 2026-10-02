@@ -1,3 +1,4 @@
+import re
 import uuid
 
 from sqlalchemy import select
@@ -10,6 +11,20 @@ from app.models.employee import Employee
 from app.models.user import User
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate
 from app.services.audit import record_audit_log
+
+_EMPLOYEE_CODE_RE = re.compile(r"(?:seed-)?EMP-(\d+)$")
+
+
+async def _generate_employee_code(db: AsyncSession) -> str:
+    """Next sequential EMP-0001-style code, based on the highest existing one
+    (seed data's seed-EMP-### codes count too, so numbering continues past them)."""
+    result = await db.execute(select(Employee.employee_code))
+    highest = 0
+    for (code,) in result:
+        match = _EMPLOYEE_CODE_RE.search(code)
+        if match:
+            highest = max(highest, int(match.group(1)))
+    return f"EMP-{highest + 1:04d}"
 
 
 async def list_employees(db: AsyncSession, current_user: CurrentUser, scope: Scope) -> list[Employee]:
@@ -37,9 +52,10 @@ async def create_employee(db: AsyncSession, current_user: CurrentUser, payload: 
     db.add(user)
     await db.flush()
 
+    employee_code = await _generate_employee_code(db)
     employee = Employee(
         user_id=user.id,
-        employee_code=payload.employee_code,
+        employee_code=employee_code,
         full_name=payload.full_name,
         phone=payload.phone,
         designation=payload.designation,
