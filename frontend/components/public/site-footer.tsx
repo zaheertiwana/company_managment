@@ -4,7 +4,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border px-6 py-10 text-sm text-muted-foreground md:px-12">
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        <p>© {new Date().getFullYear()} Company Management. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} IMTA. All rights reserved.</p>
         <div className="flex gap-6">
           <Link href="/about" className="hover:text-foreground">About</Link>
           <Link href="/services" className="hover:text-foreground">Services</Link>

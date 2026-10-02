@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Company Management",
-  description: "Company operations platform — projects, employees, clients, and history.",
+  title: "IMTA",
+  description: "IMTA operations platform — projects, employees, clients, and history.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
