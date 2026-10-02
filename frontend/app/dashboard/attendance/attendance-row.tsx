@@ -6,6 +6,7 @@ import { Pencil } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast-provider";
 import type { Attendance, AttendanceStatus } from "@/types";
 
 const STATUS_VARIANT: Record<AttendanceStatus, "success" | "secondary" | "warning" | "destructive"> = {
@@ -44,6 +45,7 @@ export function AttendanceRow({
   canEdit: boolean;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [checkIn, setCheckIn] = useState(toLocalInput(record.check_in_time));
   const [checkOut, setCheckOut] = useState(toLocalInput(record.check_out_time));
@@ -68,10 +70,13 @@ export function AttendanceRow({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(typeof data?.detail === "string" ? data.detail : "Failed to update record");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to update record";
+        setError(message);
+        toast({ variant: "destructive", title: "Update failed", description: message });
         return;
       }
       setEditing(false);
+      toast({ variant: "success", title: "Attendance record updated" });
       router.refresh();
     } finally {
       setSubmitting(false);

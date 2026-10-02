@@ -9,6 +9,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast-provider";
 import type { Client, Employee, Project } from "@/types";
 
 const schema = z.object({
@@ -43,6 +44,7 @@ export function EditProjectForm({
   onDone: () => void;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -100,9 +102,12 @@ export function EditProjectForm({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setServerError(typeof data?.detail === "string" ? data.detail : "Failed to update project");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to update project";
+        setServerError(message);
+        toast({ variant: "destructive", title: "Update failed", description: message });
         return;
       }
+      toast({ variant: "success", title: "Project updated" });
       router.refresh();
       onDone();
     } finally {

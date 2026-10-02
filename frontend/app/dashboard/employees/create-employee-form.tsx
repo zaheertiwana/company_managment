@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast-provider";
 import type { Department, Employee } from "@/types";
 
 const schema = z.object({
@@ -27,6 +28,7 @@ type FormValues = z.infer<typeof schema>;
 
 export function CreateEmployeeForm({ departments, managers }: { departments: Department[]; managers: Employee[] }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -57,7 +59,9 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setServerError(typeof data?.detail === "string" ? data.detail : "Failed to create employee");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to create employee";
+        setServerError(message);
+        toast({ variant: "destructive", title: "Create failed", description: message });
         return;
       }
       setCreatedEmail(data.email);

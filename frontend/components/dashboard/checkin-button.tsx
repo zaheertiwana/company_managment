@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LogIn, LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast-provider";
 
 export function CheckInOutButton({
   checkedIn,
@@ -19,6 +20,7 @@ export function CheckInOutButton({
   onDone?: () => void;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,9 +35,12 @@ export function CheckInOutButton({
       const res = await fetch(url, { method: "POST" });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(typeof data?.detail === "string" ? data.detail : "Something went wrong");
+        const message = typeof data?.detail === "string" ? data.detail : "Something went wrong";
+        setError(message);
+        toast({ variant: "destructive", title: "Action failed", description: message });
         return;
       }
+      toast({ variant: "success", title: action === "check-in" ? "Checked in" : "Checked out" });
       onDone?.();
       router.refresh();
     } finally {

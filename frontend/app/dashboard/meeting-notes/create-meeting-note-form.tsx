@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast-provider";
 import type { Project } from "@/types";
 
 const schema = z.object({
@@ -24,6 +25,7 @@ type FormValues = z.infer<typeof schema>;
 
 export function CreateMeetingNoteForm({ projects }: { projects: Project[] }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -52,9 +54,12 @@ export function CreateMeetingNoteForm({ projects }: { projects: Project[] }) {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setServerError(typeof data?.detail === "string" ? data.detail : "Failed to save meeting note");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to save meeting note";
+        setServerError(message);
+        toast({ variant: "destructive", title: "Save failed", description: message });
         return;
       }
+      toast({ variant: "success", title: "Meeting note saved" });
       reset();
       setOpen(false);
       router.refresh();

@@ -9,6 +9,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast-provider";
 import type { Service } from "@/types";
 
 const schema = z.object({
@@ -25,6 +26,7 @@ type FormValues = z.infer<typeof schema>;
 
 export function EditServiceForm({ service, onDone }: { service: Service; onDone: () => void }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -66,9 +68,12 @@ export function EditServiceForm({ service, onDone }: { service: Service; onDone:
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setServerError(typeof data?.detail === "string" ? data.detail : "Failed to update service");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to update service";
+        setServerError(message);
+        toast({ variant: "destructive", title: "Update failed", description: message });
         return;
       }
+      toast({ variant: "success", title: "Service updated" });
       router.refresh();
       onDone();
     } finally {

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast-provider";
 import type { Employee, Project, Task } from "@/types";
 
 const schema = z.object({
@@ -37,6 +38,7 @@ export function DailyWorkForm({
   employees?: Employee[];
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -73,7 +75,9 @@ export function DailyWorkForm({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setServerError(typeof data?.detail === "string" ? data.detail : "Failed to submit daily work");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to submit daily work";
+        setServerError(message);
+        toast({ variant: "destructive", title: "Submit failed", description: message });
         return;
       }
 
@@ -86,6 +90,7 @@ export function DailyWorkForm({
         await fetch("/api/documents/upload", { method: "POST", body: formData });
       }
 
+      toast({ variant: "success", title: "Daily work submitted" });
       reset({ work_date: values.work_date, status: "IN_PROGRESS" });
       setFile(null);
       router.refresh();

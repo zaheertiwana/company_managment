@@ -7,8 +7,10 @@ import { Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast-provider";
 import type { MeetingNote, Project } from "@/types";
 
 export function MeetingNoteItem({
@@ -23,7 +25,9 @@ export function MeetingNoteItem({
   canEdit: boolean;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [projectId, setProjectId] = useState(note.project_id ?? "");
   const [title, setTitle] = useState(note.title);
   const [meetingDate, setMeetingDate] = useState(note.meeting_date);
@@ -49,10 +53,13 @@ export function MeetingNoteItem({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(typeof data?.detail === "string" ? data.detail : "Failed to update note");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to update note";
+        setError(message);
+        toast({ variant: "destructive", title: "Update failed", description: message });
         return;
       }
       setEditing(false);
+      toast({ variant: "success", title: "Meeting note updated" });
       router.refresh();
     } finally {
       setSubmitting(false);
@@ -60,16 +67,19 @@ export function MeetingNoteItem({
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete meeting note "${note.title}"?`)) return;
     setSubmitting(true);
     setError(null);
     try {
       const res = await fetch(`/api/meeting-notes/${note.id}`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        setError(typeof data?.detail === "string" ? data.detail : "Failed to delete note");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to delete note";
+        setError(message);
+        toast({ variant: "destructive", title: "Delete failed", description: message });
         return;
       }
+      setConfirmOpen(false);
+      toast({ variant: "success", title: "Meeting note deleted" });
       router.refresh();
     } finally {
       setSubmitting(false);
@@ -153,7 +163,7 @@ export function MeetingNoteItem({
                 variant="ghost"
                 size="icon"
                 className="h-7 w-7 text-destructive"
-                onClick={remove}
+                onClick={() => setConfirmOpen(true)}
                 disabled={submitting}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -175,6 +185,16 @@ export function MeetingNoteItem({
         <p className="whitespace-pre-wrap text-sm">{note.notes}</p>
         {error && <p className="text-sm text-destructive">{error}</p>}
       </CardContent>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Confirm delete"
+        message={`Delete meeting note "${note.title}"?`}
+        confirmLabel="Delete"
+        destructive
+        pending={submitting}
+        onConfirm={remove}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </Card>
   );
 }

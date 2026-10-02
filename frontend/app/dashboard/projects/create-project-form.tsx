@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast-provider";
 import type { Client, Employee } from "@/types";
 
 const schema = z.object({
@@ -45,6 +46,7 @@ export function CreateProjectForm({
   lockManagerTo?: string;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -88,10 +90,13 @@ export function CreateProjectForm({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setServerError(typeof data?.detail === "string" ? data.detail : "Failed to create project");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to create project";
+        setServerError(message);
+        toast({ variant: "destructive", title: "Create failed", description: message });
         return;
       }
 
+      let uploadFailed = false;
       for (const file of files) {
         const formData = new FormData();
         formData.append("entity_type", "project");
@@ -100,15 +105,17 @@ export function CreateProjectForm({
         formData.append("file", file);
         const uploadRes = await fetch("/api/documents/upload", { method: "POST", body: formData });
         if (!uploadRes.ok) {
+          uploadFailed = true;
           const uploadData = await uploadRes.json().catch(() => null);
-          setServerError(
-            `Project created, but "${file.name}" failed to upload: ${
-              typeof uploadData?.detail === "string" ? uploadData.detail : "unknown error"
-            }`
-          );
+          const message = typeof uploadData?.detail === "string" ? uploadData.detail : "unknown error";
+          setServerError(`Project created, but "${file.name}" failed to upload: ${message}`);
+          toast({ variant: "destructive", title: `"${file.name}" failed to upload`, description: message });
         }
       }
 
+      if (!uploadFailed) {
+        toast({ variant: "success", title: "Project created" });
+      }
       reset({ priority: "MEDIUM" });
       setFiles([]);
       setOpen(false);

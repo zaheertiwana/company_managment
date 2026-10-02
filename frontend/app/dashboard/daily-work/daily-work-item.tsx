@@ -7,6 +7,7 @@ import { Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast-provider";
 import type { DailyWorkStatus, DailyWorkUpdate } from "@/types";
 
 const STATUS_VARIANT: Record<DailyWorkStatus, "success" | "secondary" | "warning" | "destructive"> = {
@@ -40,6 +41,7 @@ export function DailyWorkItem({
   canEdit: boolean;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [description, setDescription] = useState(entry.description);
   const [hours, setHours] = useState(String(entry.hours_worked));
@@ -66,10 +68,13 @@ export function DailyWorkItem({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(typeof data?.detail === "string" ? data.detail : "Failed to update entry");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to update entry";
+        setError(message);
+        toast({ variant: "destructive", title: "Update failed", description: message });
         return;
       }
       setEditing(false);
+      toast({ variant: "success", title: "Daily work entry updated" });
       router.refresh();
     } finally {
       setSubmitting(false);

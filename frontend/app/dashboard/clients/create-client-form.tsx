@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast-provider";
 
 const schema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -27,6 +28,7 @@ type FormValues = z.infer<typeof schema>;
 
 export function CreateClientForm() {
   const router = useRouter();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -59,9 +61,12 @@ export function CreateClientForm() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setServerError(typeof data?.detail === "string" ? data.detail : "Failed to create client");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to create client";
+        setServerError(message);
+        toast({ variant: "destructive", title: "Create failed", description: message });
         return;
       }
+      toast({ variant: "success", title: "Client created" });
       reset();
       setOpen(false);
       router.refresh();

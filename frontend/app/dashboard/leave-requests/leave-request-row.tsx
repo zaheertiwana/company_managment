@@ -7,6 +7,7 @@ import { Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast-provider";
 import type { LeaveRequest, LeaveStatus, LeaveType } from "@/types";
 
 import { CancelButton, ReviewButtons } from "./leave-actions";
@@ -30,6 +31,7 @@ export function LeaveRequestRow({
   isOwn: boolean;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [leaveType, setLeaveType] = useState<LeaveType>(request.leave_type);
   const [startDate, setStartDate] = useState(request.start_date);
@@ -56,10 +58,13 @@ export function LeaveRequestRow({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(typeof data?.detail === "string" ? data.detail : "Failed to update request");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to update request";
+        setError(message);
+        toast({ variant: "destructive", title: "Update failed", description: message });
         return;
       }
       setEditing(false);
+      toast({ variant: "success", title: "Leave request updated" });
       router.refresh();
     } finally {
       setSubmitting(false);
