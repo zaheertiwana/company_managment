@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { serverApiFetch } from "@/lib/server-api";
-import type { Client, ClientStatus } from "@/types";
+import type { Client, ClientStatus, CurrentUser } from "@/types";
+
+import { CreateClientForm } from "./create-client-form";
 
 const STATUS_VARIANT: Record<ClientStatus, "success" | "secondary" | "warning"> = {
   ACTIVE: "success",
@@ -12,7 +14,11 @@ const STATUS_VARIANT: Record<ClientStatus, "success" | "secondary" | "warning"> 
 };
 
 export default async function ClientsPage() {
-  const clients = await serverApiFetch<Client[]>("/api/clients");
+  const [currentUser, clients] = await Promise.all([
+    serverApiFetch<CurrentUser>("/api/auth/me"),
+    serverApiFetch<Client[]>("/api/clients"),
+  ]);
+  const canEdit = currentUser.role === "ADMIN";
 
   return (
     <div className="flex flex-col gap-6">
@@ -21,10 +27,12 @@ export default async function ClientsPage() {
         <span className="text-sm text-muted-foreground">{clients.length} total</span>
       </div>
 
+      {canEdit && <CreateClientForm />}
+
       {clients.length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center text-muted-foreground">
-            No clients yet. Create one via POST /api/clients.
+            {canEdit ? "No clients yet. Create one above." : "No clients yet."}
           </CardContent>
         </Card>
       ) : (

@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, serverApiFetch } from "@/lib/server-api";
 import type { Client, ClientStatus, CurrentUser, Project, ProjectStatus } from "@/types";
 
+import { ClientDetailsCard } from "./client-details-card";
+
 const CLIENT_STATUS_VARIANT: Record<ClientStatus, "success" | "secondary" | "warning"> = {
   ACTIVE: "success",
   PROSPECT: "warning",
@@ -80,37 +82,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-          <div>
-            <p className="text-muted-foreground">Email</p>
-            <p>{client.email ?? "—"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Phone</p>
-            <p>{client.phone ?? "—"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Country</p>
-            <p>{client.country ?? "—"}</p>
-          </div>
-          {client.website && (
-            <div>
-              <p className="text-muted-foreground">Website</p>
-              <p>{client.website}</p>
-            </div>
-          )}
-          {client.description && (
-            <div className="sm:col-span-3">
-              <p className="text-muted-foreground">Description</p>
-              <p>{client.description}</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <ClientDetailsCard client={client} canEdit={currentUser.role === "ADMIN"} />
 
       <Card>
         <CardHeader>

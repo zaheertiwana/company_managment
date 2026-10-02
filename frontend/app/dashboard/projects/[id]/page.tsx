@@ -4,8 +4,9 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, serverApiFetch } from "@/lib/server-api";
-import type { CurrentUser, Document, Employee, ProjectHistory, Service } from "@/types";
+import type { Client, CurrentUser, Document, Employee, ProjectHistory, Service } from "@/types";
 
+import { ProjectDetailsCard } from "./project-details-card";
 import { ProjectMedia } from "./project-media";
 
 export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
@@ -19,21 +20,24 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
     throw err;
   }
 
-  const [employees, services, documents] = await Promise.all([
+  const [employees, services, documents, clients] = await Promise.all([
     serverApiFetch<Employee[]>("/api/employees"),
     serverApiFetch<Service[]>("/api/services"),
     serverApiFetch<Document[]>(`/api/documents?entity_type=project&entity_id=${params.id}`).catch(
       () => [] as Document[]
     ),
+    serverApiFetch<Client[]>("/api/clients").catch(() => [] as Client[]),
   ]);
   const employeeById = new Map(employees.map((e) => [e.id, e]));
   const serviceById = new Map(services.map((s) => [s.id, s]));
+  const clientById = new Map(clients.map((c) => [c.id, c]));
 
   const { project } = history;
-  const canDelete =
+  const canEdit =
     currentUser.role === "ADMIN" ||
     currentUser.role === "HR" ||
     (currentUser.role === "MANAGER" && project.manager_id === currentUser.employee_id);
+  const canDelete = canEdit;
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,6 +58,15 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
           />
         )}
       </div>
+
+      <ProjectDetailsCard
+        project={project}
+        client={clientById.get(project.client_id ?? "")}
+        manager={employeeById.get(project.manager_id ?? "")}
+        clients={clients}
+        managers={employees}
+        canEdit={canEdit}
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Team" value={history.members.length} />
