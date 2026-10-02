@@ -87,6 +87,51 @@ async def test_super_admin_cannot_be_deleted(client, make_user_employee, login):
     assert res.status_code == 403
 
 
+async def test_super_admin_cannot_delete_self(client, make_user_employee, login):
+    super_admin, _ = await make_user_employee(
+        "super@t.dev", UserRole.ADMIN, employee_code="S1", is_super_admin=True
+    )
+    token = await login("super@t.dev")
+
+    res = await client.delete(f"/api/users/{super_admin.id}", headers=auth_header(token))
+
+    assert res.status_code == 403
+
+
+async def test_super_admin_cannot_demote_or_deactivate_self(client, make_user_employee, login):
+    super_admin, _ = await make_user_employee(
+        "super@t.dev", UserRole.ADMIN, employee_code="S1", is_super_admin=True
+    )
+    token = await login("super@t.dev")
+
+    demote_res = await client.put(
+        f"/api/users/{super_admin.id}", headers=auth_header(token), json={"role": "EMPLOYEE"}
+    )
+    deactivate_res = await client.put(
+        f"/api/users/{super_admin.id}", headers=auth_header(token), json={"is_active": False}
+    )
+
+    assert demote_res.status_code == 403
+    assert deactivate_res.status_code in (400, 403)
+
+
+async def test_is_super_admin_not_settable_via_api(client, make_user_employee, login):
+    await make_user_employee("admin@t.dev", UserRole.ADMIN, employee_code="A1", is_super_admin=True)
+    worker, _ = await make_user_employee("worker@t.dev", UserRole.EMPLOYEE, employee_code="W1")
+    token = await login("admin@t.dev")
+
+    # is_super_admin isn't a field on UserUpdate at all, so even an admin sending it
+    # directly in the request body has no effect — it's silently ignored, not applied.
+    res = await client.put(
+        f"/api/users/{worker.id}", headers=auth_header(token), json={"is_super_admin": True}
+    )
+
+    assert res.status_code == 200, res.text
+    list_res = await client.get("/api/users", headers=auth_header(token))
+    updated = next(u for u in list_res.json() if u["id"] == str(worker.id))
+    assert updated["is_super_admin"] is False
+
+
 async def test_admin_cannot_delete_own_account(client, make_user_employee, login):
     await make_user_employee("super@t.dev", UserRole.ADMIN, employee_code="S1", is_super_admin=True)
     admin, _ = await make_user_employee("admin@t.dev", UserRole.ADMIN, employee_code="A1")
