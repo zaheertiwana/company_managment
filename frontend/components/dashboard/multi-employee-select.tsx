@@ -22,7 +22,10 @@ export function MultiEmployeeSelect({
     }
   };
 
-  const options = excludeId ? employees.filter((e) => e.id !== excludeId) : employees;
+  // The Super Admin account oversees the team rather than doing assignable work —
+  // it should never show up as something to assign a task/meeting to.
+  let options = employees.filter((e) => !e.is_super_admin);
+  if (excludeId) options = options.filter((e) => e.id !== excludeId);
 
   return (
     <div className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border p-2">

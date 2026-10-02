@@ -35,31 +35,33 @@ export default async function AttendancePage() {
 
       {canMarkForOthers && <MarkAttendanceForEmployee employees={employees} />}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Today</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex gap-6 text-sm">
-            <div>
-              <p className="text-muted-foreground">Check In</p>
-              <p className="text-lg font-semibold">{formatTime(today?.check_in_time ?? null)}</p>
+      {!currentUser.is_super_admin && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Today</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex gap-6 text-sm">
+              <div>
+                <p className="text-muted-foreground">Check In</p>
+                <p className="text-lg font-semibold">{formatTime(today?.check_in_time ?? null)}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Check Out</p>
+                <p className="text-lg font-semibold">{formatTime(today?.check_out_time ?? null)}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Total</p>
+                <p className="text-lg font-semibold">{formatDuration(today?.total_minutes ?? null)}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-muted-foreground">Check Out</p>
-              <p className="text-lg font-semibold">{formatTime(today?.check_out_time ?? null)}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Total</p>
-              <p className="text-lg font-semibold">{formatDuration(today?.total_minutes ?? null)}</p>
-            </div>
-          </div>
-          <CheckInOutButton
-            checkedIn={Boolean(today?.check_in_time)}
-            checkedOut={Boolean(today?.check_out_time)}
-          />
-        </CardContent>
-      </Card>
+            <CheckInOutButton
+              checkedIn={Boolean(today?.check_in_time)}
+              checkedOut={Boolean(today?.check_out_time)}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

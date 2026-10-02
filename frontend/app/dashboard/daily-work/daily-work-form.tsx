@@ -115,7 +115,7 @@ export function DailyWorkForm({
                 {...register("employee_id")}
               >
                 <option value="">Myself</option>
-                {employees.map((e) => (
+                {employees.filter((e) => !e.is_super_admin).map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.full_name}
                   </option>

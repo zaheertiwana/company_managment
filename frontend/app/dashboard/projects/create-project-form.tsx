@@ -205,7 +205,7 @@ export function CreateProjectForm({
                   {...register("manager_id")}
                 >
                   <option value="">Unassigned</option>
-                  {employees.map((e) => (
+                  {employees.filter((e) => !e.is_super_admin).map((e) => (
                     <option key={e.id} value={e.id}>
                       {e.full_name}
                     </option>

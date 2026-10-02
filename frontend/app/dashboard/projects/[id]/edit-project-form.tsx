@@ -206,7 +206,7 @@ export function EditProjectForm({
             {...register("manager_id")}
           >
             <option value="">Unassigned</option>
-            {managers.map((m) => (
+            {managers.filter((m) => !m.is_super_admin).map((m) => (
               <option key={m.id} value={m.id}>
                 {m.full_name}
               </option>

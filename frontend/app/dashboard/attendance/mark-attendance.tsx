@@ -40,7 +40,7 @@ export function MarkAttendanceForEmployee({ employees }: { employees: Employee[]
           onChange={(e) => setEmployeeId(e.target.value)}
         >
           <option value="">Select an employee</option>
-          {employees.map((e) => (
+          {employees.filter((e) => !e.is_super_admin).map((e) => (
             <option key={e.id} value={e.id}>
               {e.full_name}
             </option>
