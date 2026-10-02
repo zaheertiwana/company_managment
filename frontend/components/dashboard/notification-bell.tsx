@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
 
@@ -86,6 +87,14 @@ export function NotificationBell({ notifications }: { notifications: AppNotifica
             ))}
           </div>
         )}
+        <DropdownMenuSeparator />
+        <Link
+          href="/dashboard/notifications"
+          onClick={() => setOpen(false)}
+          className="block px-3 py-2 text-center text-sm text-primary hover:underline"
+        >
+          View all notifications
+        </Link>
       </DropdownMenuContent>
     </DropdownMenu>
   );

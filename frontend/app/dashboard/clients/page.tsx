@@ -14,10 +14,22 @@ const STATUS_VARIANT: Record<ClientStatus, "success" | "secondary" | "warning"> 
 };
 
 export default async function ClientsPage() {
-  const [currentUser, clients] = await Promise.all([
-    serverApiFetch<CurrentUser>("/api/auth/me"),
-    serverApiFetch<Client[]>("/api/clients"),
-  ]);
+  const currentUser = await serverApiFetch<CurrentUser>("/api/auth/me");
+
+  if (!["ADMIN", "HR", "MANAGER"].includes(currentUser.role)) {
+    return (
+      <div className="flex flex-col gap-6">
+        <h1 className="text-2xl font-semibold">Clients</h1>
+        <Card>
+          <CardContent className="p-8 text-center text-muted-foreground">
+            Only Admin, HR, and Managers can view client information.
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const clients = await serverApiFetch<Client[]>("/api/clients");
   const canEdit = currentUser.role === "ADMIN";
 
   return (

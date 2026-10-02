@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -13,14 +14,16 @@ from app.utils.serialization import jsonable_dict
 
 
 async def list_users(db: AsyncSession) -> list[User]:
-    result = await db.execute(select(User).order_by(User.email))
+    result = await db.execute(
+        select(User).where(User.deleted_at.is_(None)).order_by(User.email)
+    )
     return list(result.scalars().all())
 
 
 async def update_user(
     db: AsyncSession, current_user: CurrentUser, user_id: uuid.UUID, payload: UserUpdate
 ) -> User:
-    result = await db.execute(select(User).where(User.id == user_id))
+    result = await db.execute(select(User).where(User.id == user_id, User.deleted_at.is_(None)))
     user = result.scalar_one_or_none()
     if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
@@ -47,7 +50,7 @@ async def update_user(
 
 
 async def delete_user(db: AsyncSession, current_user: CurrentUser, user_id: uuid.UUID) -> None:
-    result = await db.execute(select(User).where(User.id == user_id))
+    result = await db.execute(select(User).where(User.id == user_id, User.deleted_at.is_(None)))
     user = result.scalar_one_or_none()
     if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
@@ -56,19 +59,21 @@ async def delete_user(db: AsyncSession, current_user: CurrentUser, user_id: uuid
     if user.id == current_user.id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You cannot delete your own account")
 
-    # Users have no hard-delete / deleted_at column (unlike employees, clients, etc.) —
-    # deactivating revokes login immediately, which is the real-world effect of "delete" here.
+    # Soft delete: revokes login (is_active=False) AND disappears from the Users &
+    # Roles list (deleted_at set) — distinct from the reversible Active/Inactive
+    # toggle, which only flips is_active and stays visible in the list.
     user.is_active = False
+    user.deleted_at = datetime.now(timezone.utc)
 
     await record_audit_log(
         db, user_id=current_user.id, action="delete", entity_type="user",
-        entity_id=user.id, old_value={"is_active": True}, new_value={"is_active": False},
+        entity_id=user.id, old_value={"deleted_at": None}, new_value={"deleted_at": user.deleted_at.isoformat()},
     )
     await db.commit()
 
 
 async def unlock_user(db: AsyncSession, current_user: CurrentUser, user_id: uuid.UUID) -> User:
-    result = await db.execute(select(User).where(User.id == user_id))
+    result = await db.execute(select(User).where(User.id == user_id, User.deleted_at.is_(None)))
     user = result.scalar_one_or_none()
     if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
@@ -90,7 +95,7 @@ async def reset_password(
 ) -> None:
     """Super Admin only — sets a new password without needing the old one, and clears
     any lockout (a forgotten-password reset should also unlock the account)."""
-    result = await db.execute(select(User).where(User.id == user_id))
+    result = await db.execute(select(User).where(User.id == user_id, User.deleted_at.is_(None)))
     user = result.scalar_one_or_none()
     if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")

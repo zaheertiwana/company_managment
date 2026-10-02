@@ -27,6 +27,19 @@ const PROJECT_STATUS_VARIANT: Record<ProjectStatus, "success" | "secondary" | "w
 export default async function ClientDetailPage({ params }: { params: { id: string } }) {
   const currentUser = await serverApiFetch<CurrentUser>("/api/auth/me");
 
+  if (!["ADMIN", "HR", "MANAGER"].includes(currentUser.role)) {
+    return (
+      <div className="flex flex-col gap-6">
+        <h1 className="text-2xl font-semibold">Clients</h1>
+        <Card>
+          <CardContent className="p-8 text-center text-muted-foreground">
+            Only Admin, HR, and Managers can view client information.
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   let client: Client;
   try {
     client = await serverApiFetch<Client>(`/api/clients/${params.id}`);

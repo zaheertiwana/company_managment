@@ -12,6 +12,7 @@ import {
   FileBarChart,
   Settings,
   StickyNote,
+  Bell,
 } from "lucide-react";
 
 import type { UserRole } from "@/types";
@@ -25,9 +26,10 @@ const NAV_ITEMS: { href: string; label: string; icon: typeof LayoutDashboard; ro
   { href: "/dashboard/daily-work", label: "Daily Work", icon: NotebookPen },
   { href: "/dashboard/leave-requests", label: "Leave Requests", icon: CalendarOff },
   { href: "/dashboard/meeting-notes", label: "Meeting Notes", icon: StickyNote, roles: ["ADMIN", "HR", "MANAGER"] },
-  { href: "/dashboard/clients", label: "Clients", icon: Building2 },
+  { href: "/dashboard/clients", label: "Clients", icon: Building2, roles: ["ADMIN", "HR", "MANAGER"] },
   { href: "/dashboard/services", label: "Services", icon: Wrench },
   { href: "/dashboard/reports", label: "Reports", icon: FileBarChart },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 

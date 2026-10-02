@@ -46,6 +46,31 @@ async def test_admin_can_delete_normal_user(client, make_user_employee, login):
     )
     assert login_res.status_code == 401
 
+    # A deleted user actually disappears from the Users & Roles list — distinct
+    # from the reversible Active/Inactive toggle, which stays visible.
+    list_res = await client.get("/api/users", headers=auth_header(token))
+    emails = {u["email"] for u in list_res.json()}
+    assert "worker@t.dev" not in emails
+
+    # And can no longer be found by any other user-management action either.
+    unlock_res = await client.put(f"/api/users/{worker.id}/unlock", headers=auth_header(token))
+    assert unlock_res.status_code == 404
+
+
+async def test_deactivating_a_user_keeps_them_visible_in_the_list(client, make_user_employee, login):
+    await make_user_employee("admin2@t.dev", UserRole.ADMIN, employee_code="A2", is_super_admin=True)
+    worker, _ = await make_user_employee("worker2@t.dev", UserRole.EMPLOYEE, employee_code="W2")
+    token = await login("admin2@t.dev")
+
+    res = await client.put(
+        f"/api/users/{worker.id}", headers=auth_header(token), json={"is_active": False}
+    )
+    assert res.status_code == 200
+
+    list_res = await client.get("/api/users", headers=auth_header(token))
+    emails = {u["email"] for u in list_res.json()}
+    assert "worker2@t.dev" in emails
+
 
 async def test_super_admin_role_cannot_be_changed(client, make_user_employee, login):
     super_admin, _ = await make_user_employee(
