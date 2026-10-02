@@ -13,6 +13,7 @@ from app.models.notification import Notification
 from app.models.project import Project, ProjectMember, ProjectService
 from app.models.service import Service
 from app.models.task import Task
+from app.models.task_assignee import TaskAssignee
 from app.models.timeline import ProjectTimeline
 from app.models.user import User
 
@@ -34,6 +35,7 @@ __all__ = [
     "ProjectService",
     "Service",
     "Task",
+    "TaskAssignee",
     "ProjectTimeline",
     "User",
 ]

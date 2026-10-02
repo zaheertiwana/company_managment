@@ -67,7 +67,7 @@ async def test_project_history_reflects_members_and_tasks(client, make_user_empl
     task_res = await client.post(
         "/api/tasks",
         headers=auth_header(token),
-        json={"project_id": project_id, "title": "Do the thing", "assigned_to": str(worker.id)},
+        json={"project_id": project_id, "title": "Do the thing", "assignee_ids": [str(worker.id)]},
     )
     assert task_res.status_code == 201
     task_id = task_res.json()["id"]

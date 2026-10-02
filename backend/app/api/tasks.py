@@ -43,7 +43,8 @@ async def get_task(
     task = await task_service.get_task(db, task_id)
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found")
-    if scope == Scope.OWN and task.assigned_to != current_user.employee_id and task.created_by != current_user.employee_id:
+    is_assignee = current_user.employee_id is not None and current_user.employee_id in task.assignee_ids
+    if scope == Scope.OWN and not is_assignee and task.created_by != current_user.employee_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to view this task")
     return task
 
@@ -68,7 +69,8 @@ async def update_task(
         return await task_service.update_task(db, current_user, task, payload)
 
     own_status_scope = resolve_scope(current_user.role, "tasks", "update_own_status")
-    if own_status_scope != Scope.NONE and task.assigned_to == current_user.employee_id:
+    is_assignee = current_user.employee_id is not None and current_user.employee_id in task.assignee_ids
+    if own_status_scope != Scope.NONE and is_assignee:
         # Employees/interns may only move their own assigned task's status and log actual hours.
         restricted = TaskUpdate(status=payload.status, actual_hours=payload.actual_hours)
         return await task_service.update_task(db, current_user, task, restricted)

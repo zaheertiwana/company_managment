@@ -26,14 +26,14 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
     serverApiFetch<Employee[]>("/api/employees").catch(() => [] as Employee[]),
     serverApiFetch<DailyWorkUpdate[]>(`/api/daily-work?task_id=${task.id}`).catch(() => [] as DailyWorkUpdate[]),
   ]);
-  const assignee = employees.find((e) => e.id === task.assigned_to);
+  const assignees = employees.filter((e) => task.assignee_ids.includes(e.id));
   const creator = employees.find((e) => e.id === task.created_by);
 
   const canFullyManage =
     currentUser.role === "ADMIN" ||
     currentUser.role === "HR" ||
     (currentUser.role === "MANAGER" && project?.manager_id === currentUser.employee_id);
-  const isAssignee = task.assigned_to === currentUser.employee_id;
+  const isAssignee = Boolean(currentUser.employee_id && task.assignee_ids.includes(currentUser.employee_id));
   const canUpdateStatus = canFullyManage || isAssignee;
 
   return (
@@ -63,7 +63,7 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
 
       <TaskDetailsCard
         task={task}
-        assignee={assignee}
+        assignees={assignees}
         creator={creator}
         employees={employees}
         canEdit={canFullyManage}

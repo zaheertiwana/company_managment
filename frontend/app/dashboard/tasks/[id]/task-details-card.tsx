@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Pencil } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Employee, Task } from "@/types";
@@ -11,13 +12,13 @@ import { EditTaskForm } from "./edit-task-form";
 
 export function TaskDetailsCard({
   task,
-  assignee,
+  assignees,
   creator,
   employees,
   canEdit,
 }: {
   task: Task;
-  assignee: Employee | undefined;
+  assignees: Employee[];
   creator: Employee | undefined;
   employees: Employee[];
   canEdit: boolean;
@@ -51,9 +52,19 @@ export function TaskDetailsCard({
         </div>
       </CardHeader>
       <CardContent className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-        <div>
-          <p className="text-muted-foreground">Assigned To</p>
-          <p>{assignee?.full_name ?? "Unassigned"}</p>
+        <div className="sm:col-span-2">
+          <p className="mb-1 text-muted-foreground">Assignees</p>
+          {assignees.length === 0 ? (
+            <p>Unassigned</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {assignees.map((a) => (
+                <Badge key={a.id} variant="secondary">
+                  {a.full_name}
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
         <div>
           <p className="text-muted-foreground">Created By</p>
@@ -63,7 +74,7 @@ export function TaskDetailsCard({
           <p className="text-muted-foreground">Due Date</p>
           <p>{task.due_date ? new Date(task.due_date).toLocaleDateString() : "—"}</p>
         </div>
-        <div>
+        <div className="sm:col-span-2">
           <p className="text-muted-foreground">Estimated / Actual Hours</p>
           <p>
             {task.estimated_hours ?? "—"} / {task.actual_hours ?? "—"}

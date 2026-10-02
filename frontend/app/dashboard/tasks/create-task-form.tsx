@@ -10,14 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast-provider";
+import { MultiEmployeeSelect } from "@/components/dashboard/multi-employee-select";
 import type { Employee, Project } from "@/types";
 
 const schema = z.object({
   project_id: z.string().min(1, "Select a project"),
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
-  assigned_to: z.string().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]),
+  start_date: z.string().optional(),
   due_date: z.string().optional(),
   estimated_hours: z.coerce.number().optional(),
 });
@@ -26,7 +28,9 @@ type FormValues = z.infer<typeof schema>;
 
 export function CreateTaskForm({ projects, employees }: { projects: Project[]; employees: Employee[] }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -48,18 +52,23 @@ export function CreateTaskForm({ projects, employees }: { projects: Project[]; e
           project_id: values.project_id,
           title: values.title,
           description: values.description || null,
-          assigned_to: values.assigned_to || null,
+          assignee_ids: assigneeIds,
           priority: values.priority,
+          start_date: values.start_date || null,
           due_date: values.due_date || null,
           estimated_hours: values.estimated_hours || null,
         }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setServerError(typeof data?.detail === "string" ? data.detail : "Failed to create task");
+        const message = typeof data?.detail === "string" ? data.detail : "Failed to create task";
+        setServerError(message);
+        toast({ variant: "destructive", title: "Create failed", description: message });
         return;
       }
+      toast({ variant: "success", title: "Task created" });
       reset({ priority: "MEDIUM" });
+      setAssigneeIds([]);
       setOpen(false);
       router.refresh();
     } finally {
@@ -100,19 +109,8 @@ export function CreateTaskForm({ projects, employees }: { projects: Project[]; e
               {errors.project_id && <p className="text-sm text-destructive">{errors.project_id.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="assigned_to">Assign To</Label>
-              <select
-                id="assigned_to"
-                className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-                {...register("assigned_to")}
-              >
-                <option value="">Unassigned</option>
-                {employees.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.full_name}
-                  </option>
-                ))}
-              </select>
+              <Label>Assignees (optional, pick any number)</Label>
+              <MultiEmployeeSelect employees={employees} selected={assigneeIds} onChange={setAssigneeIds} />
             </div>
           </div>
 
@@ -132,7 +130,7 @@ export function CreateTaskForm({ projects, employees }: { projects: Project[]; e
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="priority">Priority</Label>
               <select
@@ -145,6 +143,10 @@ export function CreateTaskForm({ projects, employees }: { projects: Project[]; e
                 <option value="HIGH">High</option>
                 <option value="URGENT">Urgent</option>
               </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="start_date">Start Date</Label>
+              <Input id="start_date" type="date" {...register("start_date")} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="due_date">Due Date</Label>

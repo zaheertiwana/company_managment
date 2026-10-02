@@ -308,6 +308,7 @@ export interface Task {
   title: string;
   description: string | null;
   assigned_to: string | null;
+  assignee_ids: string[];
   created_by: string;
   priority: Priority;
   status: TaskStatus;

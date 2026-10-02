@@ -10,12 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast-provider";
+import { MultiEmployeeSelect } from "@/components/dashboard/multi-employee-select";
 import type { Employee, Task } from "@/types";
 
 const schema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
-  assigned_to: z.string().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]),
   start_date: z.string().optional(),
   due_date: z.string().optional(),
@@ -37,6 +37,7 @@ export function EditTaskForm({
   const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [assigneeIds, setAssigneeIds] = useState<string[]>(task.assignee_ids);
 
   const {
     register,
@@ -47,7 +48,6 @@ export function EditTaskForm({
     defaultValues: {
       title: task.title,
       description: task.description ?? "",
-      assigned_to: task.assigned_to ?? "",
       priority: task.priority,
       start_date: task.start_date ?? "",
       due_date: task.due_date ?? "",
@@ -65,7 +65,7 @@ export function EditTaskForm({
         body: JSON.stringify({
           title: values.title,
           description: values.description || null,
-          assigned_to: values.assigned_to || null,
+          assignee_ids: assigneeIds,
           priority: values.priority,
           start_date: values.start_date || null,
           due_date: values.due_date || null,
@@ -107,19 +107,8 @@ export function EditTaskForm({
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="flex flex-col gap-1.5 sm:col-span-2">
-          <Label htmlFor="assigned_to">Assigned To</Label>
-          <select
-            id="assigned_to"
-            className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-            {...register("assigned_to")}
-          >
-            <option value="">Unassigned</option>
-            {employees.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.full_name}
-              </option>
-            ))}
-          </select>
+          <Label>Assignees</Label>
+          <MultiEmployeeSelect employees={employees} selected={assigneeIds} onChange={setAssigneeIds} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="priority">Priority</Label>

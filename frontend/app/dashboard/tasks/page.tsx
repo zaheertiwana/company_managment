@@ -67,7 +67,12 @@ export default async function TasksPage() {
                     {projectById.get(task.project_id)?.name ?? "—"}
                   </td>
                   <td className="px-6 py-3 text-muted-foreground">
-                    {task.assigned_to ? employeeById.get(task.assigned_to)?.full_name ?? "—" : "Unassigned"}
+                    {task.assignee_ids.length === 0
+                      ? "Unassigned"
+                      : task.assignee_ids
+                          .map((id) => employeeById.get(id)?.full_name)
+                          .filter(Boolean)
+                          .join(", ")}
                   </td>
                   <td className="px-6 py-3 text-muted-foreground">
                     {task.due_date ? new Date(task.due_date).toLocaleDateString() : "—"}

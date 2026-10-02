@@ -10,7 +10,9 @@ class TaskCreate(BaseModel):
     project_id: uuid.UUID
     title: str
     description: str | None = None
-    assigned_to: uuid.UUID | None = None
+    # The full set of employees working on this task (replaces the old single
+    # assigned_to field — a task can now have multiple assignees).
+    assignee_ids: list[uuid.UUID] | None = None
     priority: Priority = Priority.MEDIUM
     start_date: date | None = None
     due_date: date | None = None
@@ -20,7 +22,8 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
-    assigned_to: uuid.UUID | None = None
+    # When provided, replaces the task's full assignee set.
+    assignee_ids: list[uuid.UUID] | None = None
     priority: Priority | None = None
     status: TaskStatus | None = None
     start_date: date | None = None
@@ -34,7 +37,10 @@ class TaskOut(BaseModel):
     project_id: uuid.UUID
     title: str
     description: str | None
+    # Kept for backward compatibility — always the first id in assignee_ids (or
+    # null). New code should use assignee_ids.
     assigned_to: uuid.UUID | None
+    assignee_ids: list[uuid.UUID]
     created_by: uuid.UUID
     priority: Priority
     status: TaskStatus

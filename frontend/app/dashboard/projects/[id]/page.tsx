@@ -4,10 +4,11 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, serverApiFetch } from "@/lib/server-api";
-import type { Client, CurrentUser, Document, Employee, ProjectHistory, Service } from "@/types";
+import type { Client, CurrentUser, Document, Employee, ProjectHistory, Service, Task } from "@/types";
 
 import { ProjectDetailsCard } from "./project-details-card";
 import { ProjectMedia } from "./project-media";
+import { ProjectTaskTimeline } from "./project-task-timeline";
 
 export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
   const currentUser = await serverApiFetch<CurrentUser>("/api/auth/me");
@@ -20,13 +21,14 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
     throw err;
   }
 
-  const [employees, services, documents, clients] = await Promise.all([
+  const [employees, services, documents, clients, tasks] = await Promise.all([
     serverApiFetch<Employee[]>("/api/employees"),
     serverApiFetch<Service[]>("/api/services"),
     serverApiFetch<Document[]>(`/api/documents?entity_type=project&entity_id=${params.id}`).catch(
       () => [] as Document[]
     ),
     serverApiFetch<Client[]>("/api/clients").catch(() => [] as Client[]),
+    serverApiFetch<Task[]>(`/api/tasks?project_id=${params.id}`).catch(() => [] as Task[]),
   ]);
   const employeeById = new Map(employees.map((e) => [e.id, e]));
   const serviceById = new Map(services.map((s) => [s.id, s]));
@@ -123,13 +125,15 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
 
       <ProjectMedia projectId={project.id} documents={documents} />
 
+      <ProjectTaskTimeline tasks={tasks} employeeById={employeeById} />
+
       <Card>
         <CardHeader>
-          <CardTitle>Timeline</CardTitle>
+          <CardTitle>Activity Log</CardTitle>
         </CardHeader>
         <CardContent>
           {history.timeline.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No timeline events recorded yet.</p>
+            <p className="text-sm text-muted-foreground">No activity recorded yet.</p>
           ) : (
             <ul className="flex flex-col gap-4 border-l border-border pl-4">
               {history.timeline.map((event) => (

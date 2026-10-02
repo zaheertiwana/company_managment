@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -15,6 +15,7 @@ from app.models.enums import AttendanceStatus, EmploymentStatus, ProjectStatus, 
 from app.models.project import Project, ProjectMember
 from app.models.service import Service
 from app.models.task import Task
+from app.models.task_assignee import TaskAssignee
 
 BUSINESS_TZ = ZoneInfo(settings.business_timezone)
 
@@ -94,7 +95,15 @@ async def get_employee_report(db: AsyncSession, employee_id: uuid.UUID) -> dict:
 
     task_counts_result = await db.execute(
         select(Task.status, func.count(Task.id))
-        .where(Task.assigned_to == employee_id, Task.deleted_at.is_(None))
+        .where(
+            or_(
+                Task.assigned_to == employee_id,
+                exists().where(
+                    and_(TaskAssignee.task_id == Task.id, TaskAssignee.employee_id == employee_id)
+                ),
+            ),
+            Task.deleted_at.is_(None),
+        )
         .group_by(Task.status)
     )
     task_counts = dict(task_counts_result.all())

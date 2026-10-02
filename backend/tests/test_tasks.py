@@ -20,7 +20,7 @@ async def test_task_assignment_notifies_assignee(client, make_user_employee, log
     task_res = await client.post(
         "/api/tasks",
         headers=auth_header(admin_token),
-        json={"project_id": project_id, "title": "Ship it", "assigned_to": str(worker.id)},
+        json={"project_id": project_id, "title": "Ship it", "assignee_ids": [str(worker.id)]},
     )
     assert task_res.status_code == 201
 
@@ -39,7 +39,7 @@ async def test_employee_can_update_own_task_status(client, make_user_employee, l
     task_res = await client.post(
         "/api/tasks",
         headers=auth_header(admin_token),
-        json={"project_id": project_id, "title": "My task", "assigned_to": str(worker.id)},
+        json={"project_id": project_id, "title": "My task", "assignee_ids": [str(worker.id)]},
     )
     task_id = task_res.json()["id"]
 
@@ -65,7 +65,7 @@ async def test_employee_cannot_update_others_task(client, make_user_employee, lo
     task_res = await client.post(
         "/api/tasks",
         headers=auth_header(admin_token),
-        json={"project_id": project_id, "title": "Not yours", "assigned_to": str(worker_a.id)},
+        json={"project_id": project_id, "title": "Not yours", "assignee_ids": [str(worker_a.id)]},
     )
     task_id = task_res.json()["id"]
 
@@ -87,7 +87,7 @@ async def test_employee_cannot_change_title_of_own_task(client, make_user_employ
     task_res = await client.post(
         "/api/tasks",
         headers=auth_header(admin_token),
-        json={"project_id": project_id, "title": "Original Title", "assigned_to": str(worker.id)},
+        json={"project_id": project_id, "title": "Original Title", "assignee_ids": [str(worker.id)]},
     )
     task_id = task_res.json()["id"]
 
@@ -123,3 +123,82 @@ async def test_manager_cannot_delete_task_in_project_they_dont_manage(client, ma
     res = await client.delete(f"/api/tasks/{task_id}", headers=auth_header(mgr2_token))
 
     assert res.status_code == 403
+
+
+async def test_task_can_have_multiple_assignees(client, make_user_employee, login):
+    await make_user_employee("admin@t.dev", UserRole.ADMIN, employee_code="A5")
+    _, worker_a = await make_user_employee("workera2@t.dev", UserRole.EMPLOYEE, employee_code="WA2")
+    _, worker_b = await make_user_employee("workerb2@t.dev", UserRole.EMPLOYEE, employee_code="WB2")
+    admin_token = await login("admin@t.dev")
+    project_id = await _make_project(client, admin_token)
+
+    task_res = await client.post(
+        "/api/tasks",
+        headers=auth_header(admin_token),
+        json={
+            "project_id": project_id,
+            "title": "Pair task",
+            "assignee_ids": [str(worker_a.id), str(worker_b.id)],
+        },
+    )
+    assert task_res.status_code == 201
+    body = task_res.json()
+    assert set(body["assignee_ids"]) == {str(worker_a.id), str(worker_b.id)}
+    # assigned_to stays populated (first assignee) for backward compatibility.
+    assert body["assigned_to"] == str(worker_a.id)
+    task_id = body["id"]
+
+    # Both co-assignees were notified.
+    for email in ("workera2@t.dev", "workerb2@t.dev"):
+        token = await login(email)
+        notifs = (await client.get("/api/notifications", headers=auth_header(token))).json()
+        assert any(n["type"] == "task_assigned" for n in notifs)
+
+    # Both co-assignees (not just the first) can update their own task's status.
+    worker_b_token = await login("workerb2@t.dev")
+    update_res = await client.put(
+        f"/api/tasks/{task_id}",
+        headers=auth_header(worker_b_token),
+        json={"status": "IN_PROGRESS"},
+    )
+    assert update_res.status_code == 200
+    assert update_res.json()["status"] == "IN_PROGRESS"
+
+    # A non-assignee still cannot.
+    await make_user_employee("outsider2@t.dev", UserRole.EMPLOYEE, employee_code="OUT2")
+    outsider_token = await login("outsider2@t.dev")
+    denied_res = await client.put(
+        f"/api/tasks/{task_id}", headers=auth_header(outsider_token), json={"status": "COMPLETED"}
+    )
+    assert denied_res.status_code == 403
+
+
+async def test_update_assignee_ids_replaces_full_set_and_notifies_only_new(client, make_user_employee, login):
+    await make_user_employee("admin@t.dev", UserRole.ADMIN, employee_code="A6")
+    _, worker_a = await make_user_employee("workera3@t.dev", UserRole.EMPLOYEE, employee_code="WA3")
+    _, worker_c = await make_user_employee("workerc3@t.dev", UserRole.EMPLOYEE, employee_code="WC3")
+    admin_token = await login("admin@t.dev")
+    project_id = await _make_project(client, admin_token)
+
+    task_id = (
+        await client.post(
+            "/api/tasks",
+            headers=auth_header(admin_token),
+            json={"project_id": project_id, "title": "Reassign me", "assignee_ids": [str(worker_a.id)]},
+        )
+    ).json()["id"]
+
+    update_res = await client.put(
+        f"/api/tasks/{task_id}",
+        headers=auth_header(admin_token),
+        json={"assignee_ids": [str(worker_c.id)]},
+    )
+    assert update_res.status_code == 200
+    assert update_res.json()["assignee_ids"] == [str(worker_c.id)]
+
+    # worker_a was removed — they can no longer act on it as an assignee.
+    worker_a_token = await login("workera3@t.dev")
+    denied_res = await client.put(
+        f"/api/tasks/{task_id}", headers=auth_header(worker_a_token), json={"status": "COMPLETED"}
+    )
+    assert denied_res.status_code == 403

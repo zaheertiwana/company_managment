@@ -29,7 +29,7 @@ async def test_hr_can_assign_task(client, make_user_employee, login):
     res = await client.post(
         "/api/tasks",
         headers=auth_header(token),
-        json={"project_id": project_id, "title": "HR-assigned task", "assigned_to": str(worker.id)},
+        json={"project_id": project_id, "title": "HR-assigned task", "assignee_ids": [str(worker.id)]},
     )
 
     assert res.status_code == 201, res.text
