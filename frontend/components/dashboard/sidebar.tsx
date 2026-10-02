@@ -14,8 +14,10 @@ import {
   Settings,
   StickyNote,
   Bell,
+  MessageSquare,
 } from "lucide-react";
 
+import { MessagesNavBadge } from "@/components/dashboard/messages-nav-badge";
 import type { UserRole } from "@/types";
 
 const NAV_ITEMS: { href: string; label: string; icon: typeof LayoutDashboard; roles?: UserRole[] }[] = [
@@ -23,6 +25,7 @@ const NAV_ITEMS: { href: string; label: string; icon: typeof LayoutDashboard; ro
   { href: "/dashboard/employees", label: "Employees", icon: Users },
   { href: "/dashboard/projects", label: "Projects", icon: FolderKanban },
   { href: "/dashboard/tasks", label: "Tasks", icon: ListChecks },
+  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
   { href: "/dashboard/attendance", label: "Attendance", icon: Clock },
   { href: "/dashboard/daily-work", label: "Daily Work", icon: NotebookPen },
   { href: "/dashboard/leave-requests", label: "Leave Requests", icon: CalendarOff },
@@ -51,6 +54,7 @@ export function Sidebar({ role }: { role: UserRole }) {
           >
             <Icon className="h-4 w-4" />
             {label}
+            {href === "/dashboard/messages" && <MessagesNavBadge />}
           </Link>
         ))}
       </nav>

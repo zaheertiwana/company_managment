@@ -343,3 +343,34 @@ export interface Milestone {
   created_at: string;
   updated_at: string;
 }
+
+export interface DirectoryEntry {
+  user_id: string;
+  employee_id: string | null;
+  full_name: string;
+  email: string;
+  designation: string | null;
+  photo_url: string | null;
+}
+
+export interface Conversation {
+  user_id: string;
+  employee_id: string | null;
+  full_name: string;
+  email: string;
+  designation: string | null;
+  photo_url: string | null;
+  last_message: string;
+  last_message_at: string;
+  last_message_from_me: boolean;
+  unread_count: number;
+}
+
+export interface Message {
+  id: string;
+  sender_id: string;
+  recipient_id: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+}

@@ -10,6 +10,7 @@ from app.models.employee import Employee
 from app.models.leave import LeaveRequest
 from app.models.meeting_attendee import MeetingAttendee
 from app.models.meeting_note import MeetingNote
+from app.models.message import Message
 from app.models.milestone import Milestone
 from app.models.notification import Notification
 from app.models.project import Project, ProjectMember, ProjectService
@@ -32,6 +33,7 @@ __all__ = [
     "LeaveRequest",
     "MeetingAttendee",
     "MeetingNote",
+    "Message",
     "Milestone",
     "Notification",
     "Project",
