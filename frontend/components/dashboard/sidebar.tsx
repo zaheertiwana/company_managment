@@ -40,7 +40,7 @@ export function Sidebar({ role }: { role: UserRole }) {
   return (
     <aside className="hidden w-64 shrink-0 border-r border-border bg-card px-4 py-6 md:block">
       <div className="mb-8 px-2">
-        <Image src="/logo.jpg" alt="IMTA" width={100} height={100} className="h-9 w-auto" priority />
+        <Image src="/logo.png" alt="IMTA" width={100} height={100} className="h-9 w-auto" priority />
       </div>
       <nav className="flex flex-col gap-1">
         {items.map(({ href, label, icon: Icon }) => (
