@@ -1,26 +1,12 @@
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { serverApiFetch } from "@/lib/server-api";
-import type { CurrentUser, DailyWorkStatus, DailyWorkUpdate, Employee, Project, Task } from "@/types";
+import type { CurrentUser, DailyWorkUpdate, Employee, Project, Task } from "@/types";
 
 import { DailyWorkForm } from "./daily-work-form";
-
-const STATUS_VARIANT: Record<DailyWorkStatus, "success" | "secondary" | "warning" | "destructive"> = {
-  COMPLETED: "success",
-  IN_PROGRESS: "warning",
-  BLOCKED: "destructive",
-};
+import { DailyWorkItem } from "./daily-work-item";
 
 const CAN_LOG_FOR_OTHERS = new Set(["ADMIN", "HR"]);
-
-function timeAgo(iso: string) {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(diffMs / 60000);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return new Date(iso).toLocaleDateString();
-}
+const CAN_EDIT_ANY = new Set(["ADMIN", "HR"]);
 
 export default async function DailyWorkPage() {
   const currentUser = await serverApiFetch<CurrentUser>("/api/auth/me");
@@ -55,31 +41,18 @@ export default async function DailyWorkPage() {
                 const employee = employeeById.get(entry.employee_id);
                 const project = projectById.get(entry.project_id);
                 const task = entry.task_id ? taskById.get(entry.task_id) : null;
+                const canEdit =
+                  CAN_EDIT_ANY.has(currentUser.role) || entry.employee_id === currentUser.employee_id;
                 return (
-                  <li key={entry.id} className="flex flex-col gap-1 py-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-medium">{employee?.full_name ?? "Someone"}</span>
-                        {employee?.designation && (
-                          <span className="ml-2 text-sm text-muted-foreground">{employee.designation}</span>
-                        )}
-                      </div>
-                      <span className="text-xs text-muted-foreground">{timeAgo(entry.created_at)}</span>
-                    </div>
-                    <p className="text-sm">{entry.description}</p>
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {project && <Badge variant="outline">{project.name}</Badge>}
-                      {task && <Badge variant="outline">{task.title}</Badge>}
-                      <Badge variant={STATUS_VARIANT[entry.status]}>{entry.status.replace("_", " ")}</Badge>
-                      <span className="text-xs text-muted-foreground">{entry.hours_worked}h</span>
-                      {entry.progress_percentage !== null && (
-                        <span className="text-xs text-muted-foreground">{entry.progress_percentage}%</span>
-                      )}
-                    </div>
-                    {entry.blockers && (
-                      <p className="text-sm text-destructive">Blocked: {entry.blockers}</p>
-                    )}
-                  </li>
+                  <DailyWorkItem
+                    key={entry.id}
+                    entry={entry}
+                    employeeName={employee?.full_name ?? "Someone"}
+                    employeeDesignation={employee?.designation}
+                    projectName={project?.name}
+                    taskTitle={task?.title}
+                    canEdit={canEdit}
+                  />
                 );
               })}
             </ul>

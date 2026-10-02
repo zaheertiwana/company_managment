@@ -6,6 +6,15 @@ from pydantic import BaseModel
 from app.models.enums import AttendanceStatus
 
 
+class AttendanceUpdate(BaseModel):
+    """Admin/HR correction of an existing record — not for self-service check-in/out."""
+
+    check_in_time: datetime | None = None
+    check_out_time: datetime | None = None
+    status: AttendanceStatus | None = None
+    notes: str | None = None
+
+
 class AttendanceOut(BaseModel):
     id: uuid.UUID
     employee_id: uuid.UUID

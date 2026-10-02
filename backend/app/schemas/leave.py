@@ -17,6 +17,13 @@ class LeaveReviewDecision(BaseModel):
     approve: bool
 
 
+class LeaveRequestEdit(BaseModel):
+    leave_type: LeaveType | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    reason: str | None = None
+
+
 class LeaveRequestOut(BaseModel):
     id: uuid.UUID
     employee_id: uuid.UUID

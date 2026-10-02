@@ -10,8 +10,9 @@ from app.auth.permissions import Scope
 from app.models.daily_work import DailyWorkUpdate
 from app.models.employee import Employee
 from app.models.task import Task
-from app.schemas.daily_work import DailyWorkCreate
+from app.schemas.daily_work import DailyWorkCreate, DailyWorkEdit
 from app.services.audit import record_audit_log
+from app.utils.serialization import jsonable_dict
 
 
 async def list_daily_work(
@@ -48,6 +49,28 @@ async def list_daily_work(
 
     result = await db.execute(query.order_by(DailyWorkUpdate.work_date.desc(), DailyWorkUpdate.created_at.desc()))
     return list(result.scalars().all())
+
+
+async def get_daily_work(db: AsyncSession, entry_id: uuid.UUID) -> DailyWorkUpdate | None:
+    result = await db.execute(select(DailyWorkUpdate).where(DailyWorkUpdate.id == entry_id))
+    return result.scalar_one_or_none()
+
+
+async def update_daily_work(
+    db: AsyncSession, current_user: CurrentUser, entry: DailyWorkUpdate, payload: DailyWorkEdit
+) -> DailyWorkUpdate:
+    changes = payload.model_dump(exclude_unset=True)
+    old_value = {field: getattr(entry, field) for field in changes}
+    for field, value in changes.items():
+        setattr(entry, field, value)
+
+    await record_audit_log(
+        db, user_id=current_user.id, action="update", entity_type="daily_work_update",
+        entity_id=entry.id, old_value=jsonable_dict(old_value), new_value=jsonable_dict(changes),
+    )
+    await db.commit()
+    await db.refresh(entry)
+    return entry
 
 
 async def create_daily_work(

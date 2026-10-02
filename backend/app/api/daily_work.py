@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import CurrentUser, get_current_user
 from app.auth.permissions import Scope, require_permission
 from app.database import get_db
-from app.schemas.daily_work import DailyWorkCreate, DailyWorkOut
+from app.schemas.daily_work import DailyWorkCreate, DailyWorkEdit, DailyWorkOut
 from app.services import daily_work_service
 
 router = APIRouter(prefix="/api/daily-work", tags=["daily-work"])
@@ -44,3 +44,19 @@ async def create_daily_work(
     else:
         target = current_user.employee_id
     return await daily_work_service.create_daily_work(db, current_user, payload, target)
+
+
+@router.put("/{entry_id}", response_model=DailyWorkOut)
+async def update_daily_work(
+    entry_id: uuid.UUID,
+    payload: DailyWorkEdit,
+    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+    scope: Scope = Depends(require_permission("daily_work", "write")),
+) -> DailyWorkOut:
+    entry = await daily_work_service.get_daily_work(db, entry_id)
+    if entry is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Daily work entry not found")
+    if scope == Scope.OWN and entry.employee_id != current_user.employee_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to edit this entry")
+    return await daily_work_service.update_daily_work(db, current_user, entry, payload)

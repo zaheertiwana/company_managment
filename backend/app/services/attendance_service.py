@@ -12,7 +12,9 @@ from app.config import settings
 from app.models.attendance import Attendance
 from app.models.employee import Employee
 from app.models.enums import AttendanceStatus
+from app.schemas.attendance import AttendanceUpdate
 from app.services.audit import record_audit_log
+from app.utils.serialization import jsonable_dict
 
 LATE_CUTOFF = time(9, 15)
 HALF_DAY_MINUTES = 240
@@ -84,6 +86,33 @@ async def check_out(
     await record_audit_log(
         db, user_id=current_user.id, action="check_out", entity_type="attendance",
         entity_id=row.id, new_value={"check_out_time": now.isoformat(), "total_minutes": total_minutes},
+    )
+    await db.commit()
+    await db.refresh(row)
+    return row
+
+
+async def get_attendance(db: AsyncSession, attendance_id: uuid.UUID) -> Attendance | None:
+    result = await db.execute(select(Attendance).where(Attendance.id == attendance_id))
+    return result.scalar_one_or_none()
+
+
+async def update_attendance(
+    db: AsyncSession, current_user: CurrentUser, row: Attendance, payload: AttendanceUpdate
+) -> Attendance:
+    """Admin/HR correction of a record (e.g. a missed check-out) — recomputes
+    total_minutes whenever both times end up set, same rule as check_out."""
+    changes = payload.model_dump(exclude_unset=True)
+    old_value = {field: getattr(row, field) for field in changes}
+    for field, value in changes.items():
+        setattr(row, field, value)
+
+    if row.check_in_time is not None and row.check_out_time is not None:
+        row.total_minutes = int((row.check_out_time - row.check_in_time).total_seconds() // 60)
+
+    await record_audit_log(
+        db, user_id=current_user.id, action="update", entity_type="attendance",
+        entity_id=row.id, old_value=jsonable_dict(old_value), new_value=jsonable_dict(changes),
     )
     await db.commit()
     await db.refresh(row)

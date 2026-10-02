@@ -21,6 +21,17 @@ class DailyWorkCreate(BaseModel):
     notes: str | None = None
 
 
+class DailyWorkEdit(BaseModel):
+    """Named Edit (not Update) to avoid clashing with the DailyWorkUpdate model class."""
+
+    description: str | None = None
+    hours_worked: float | None = None
+    status: DailyWorkStatus | None = None
+    progress_percentage: int | None = None
+    blockers: str | None = None
+    notes: str | None = None
+
+
 class DailyWorkOut(BaseModel):
     id: uuid.UUID
     employee_id: uuid.UUID

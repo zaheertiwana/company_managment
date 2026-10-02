@@ -1,17 +1,9 @@
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { serverApiFetch } from "@/lib/server-api";
-import type { CurrentUser, Employee, LeaveRequest, LeaveStatus } from "@/types";
+import type { CurrentUser, Employee, LeaveRequest } from "@/types";
 
-import { CancelButton, ReviewButtons } from "./leave-actions";
 import { LeaveRequestForm } from "./leave-request-form";
-
-const STATUS_VARIANT: Record<LeaveStatus, "success" | "secondary" | "warning" | "destructive"> = {
-  PENDING: "warning",
-  APPROVED: "success",
-  REJECTED: "destructive",
-  CANCELLED: "secondary",
-};
+import { LeaveRequestRow } from "./leave-request-row";
 
 const REVIEWER_ROLES = new Set(["ADMIN", "HR", "MANAGER"]);
 
@@ -48,27 +40,13 @@ export default async function LeaveRequestsPage() {
             </thead>
             <tbody className="divide-y divide-border">
               {requests.map((req) => (
-                <tr key={req.id}>
-                  {canReview && (
-                    <td className="px-6 py-3 font-medium">
-                      {employeeById.get(req.employee_id)?.full_name ?? req.employee_id}
-                    </td>
-                  )}
-                  <td className="px-6 py-3 text-muted-foreground">{req.leave_type}</td>
-                  <td className="px-6 py-3 text-muted-foreground">
-                    {new Date(req.start_date).toLocaleDateString()} – {new Date(req.end_date).toLocaleDateString()}
-                  </td>
-                  <td className="px-6 py-3 text-muted-foreground">{req.reason ?? "—"}</td>
-                  <td className="px-6 py-3">
-                    <Badge variant={STATUS_VARIANT[req.status]}>{req.status}</Badge>
-                  </td>
-                  <td className="px-6 py-3">
-                    {req.status === "PENDING" && canReview && <ReviewButtons leaveId={req.id} />}
-                    {req.status === "PENDING" && req.employee_id === currentUser.employee_id && (
-                      <CancelButton leaveId={req.id} />
-                    )}
-                  </td>
-                </tr>
+                <LeaveRequestRow
+                  key={req.id}
+                  request={req}
+                  employeeName={employeeById.get(req.employee_id)?.full_name ?? req.employee_id}
+                  canReview={canReview}
+                  isOwn={req.employee_id === currentUser.employee_id}
+                />
               ))}
               {requests.length === 0 && (
                 <tr>

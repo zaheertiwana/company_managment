@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, serverApiFetch } from "@/lib/server-api";
 import type { CurrentUser, DailyWorkUpdate, Employee, Project, Task } from "@/types";
 
+import { TaskDetailsCard } from "./task-details-card";
 import { TaskStatusControl } from "./task-status-control";
 
 export default async function TaskDetailPage({ params }: { params: { id: string } }) {
@@ -60,31 +61,13 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
 
       {task.description && <p className="text-muted-foreground">{task.description}</p>}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-          <div>
-            <p className="text-muted-foreground">Assigned To</p>
-            <p>{assignee?.full_name ?? "Unassigned"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Created By</p>
-            <p>{creator?.full_name ?? "—"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Due Date</p>
-            <p>{task.due_date ? new Date(task.due_date).toLocaleDateString() : "—"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Estimated / Actual Hours</p>
-            <p>
-              {task.estimated_hours ?? "—"} / {task.actual_hours ?? "—"}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <TaskDetailsCard
+        task={task}
+        assignee={assignee}
+        creator={creator}
+        employees={employees}
+        canEdit={canFullyManage}
+      />
 
       {canUpdateStatus ? (
         <Card>

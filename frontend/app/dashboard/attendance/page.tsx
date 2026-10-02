@@ -1,20 +1,12 @@
 import { CheckInOutButton } from "@/components/dashboard/checkin-button";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { serverApiFetch } from "@/lib/server-api";
-import type { Attendance, AttendanceStatus, CurrentUser, Employee } from "@/types";
+import type { Attendance, CurrentUser, Employee } from "@/types";
 
+import { AttendanceRow } from "./attendance-row";
 import { MarkAttendanceForEmployee } from "./mark-attendance";
 
 const CAN_MARK_FOR_OTHERS = new Set(["ADMIN", "HR"]);
-
-const STATUS_VARIANT: Record<AttendanceStatus, "success" | "secondary" | "warning" | "destructive"> = {
-  PRESENT: "success",
-  LATE: "warning",
-  HALF_DAY: "secondary",
-  ABSENT: "destructive",
-  LEAVE: "secondary",
-};
 
 function formatTime(iso: string | null) {
   if (!iso) return "—";
@@ -83,28 +75,21 @@ export default async function AttendancePage() {
                 <th className="px-6 py-3 font-medium">Check Out</th>
                 <th className="px-6 py-3 font-medium">Total</th>
                 <th className="px-6 py-3 font-medium">Status</th>
+                <th className="px-6 py-3 font-medium" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {records.map((rec) => (
-                <tr key={rec.id}>
-                  <td className="px-6 py-3 font-medium">
-                    {employeeById.get(rec.employee_id)?.full_name ?? rec.employee_id}
-                  </td>
-                  <td className="px-6 py-3 text-muted-foreground">
-                    {new Date(rec.work_date).toLocaleDateString()}
-                  </td>
-                  <td className="px-6 py-3 text-muted-foreground">{formatTime(rec.check_in_time)}</td>
-                  <td className="px-6 py-3 text-muted-foreground">{formatTime(rec.check_out_time)}</td>
-                  <td className="px-6 py-3 text-muted-foreground">{formatDuration(rec.total_minutes)}</td>
-                  <td className="px-6 py-3">
-                    <Badge variant={STATUS_VARIANT[rec.status]}>{rec.status.replace("_", " ")}</Badge>
-                  </td>
-                </tr>
+                <AttendanceRow
+                  key={rec.id}
+                  record={rec}
+                  employeeName={employeeById.get(rec.employee_id)?.full_name ?? rec.employee_id}
+                  canEdit={canMarkForOthers}
+                />
               ))}
               {records.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">
+                  <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">
                     No attendance records yet.
                   </td>
                 </tr>
