@@ -7,12 +7,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import CurrentUser
 from app.auth.permissions import Scope
 from app.auth.security import hash_password
+from app.config import settings
 from app.models.employee import Employee
 from app.models.user import User
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate
 from app.services.audit import record_audit_log
 
 _EMPLOYEE_CODE_RE = re.compile(r"(?:seed-)?EMP-(\d+)$")
+_NON_ALNUM_RE = re.compile(r"[^a-z0-9]")
+
+
+async def _generate_employee_email(db: AsyncSession, full_name: str) -> str:
+    """<first-name>@COMPANY_EMAIL_DOMAIN, lowercased and stripped of anything but
+    letters/digits; a numeric suffix (aqib2@, aqib3@, ...) is appended on a collision."""
+    first_name = full_name.strip().split()[0] if full_name.strip() else "user"
+    base = _NON_ALNUM_RE.sub("", first_name.lower()) or "user"
+    domain = settings.company_email_domain
+
+    candidate = f"{base}@{domain}"
+    suffix = 2
+    while True:
+        result = await db.execute(select(User.id).where(User.email == candidate))
+        if result.scalar_one_or_none() is None:
+            return candidate
+        candidate = f"{base}{suffix}@{domain}"
+        suffix += 1
 
 
 async def _generate_employee_code(db: AsyncSession) -> str:
@@ -48,7 +67,8 @@ async def get_employee(db: AsyncSession, employee_id: uuid.UUID) -> Employee | N
 
 
 async def create_employee(db: AsyncSession, current_user: CurrentUser, payload: EmployeeCreate) -> Employee:
-    user = User(email=payload.email, password_hash=hash_password(payload.password), role=payload.role)
+    email = await _generate_employee_email(db, payload.full_name)
+    user = User(email=email, password_hash=hash_password(payload.password), role=payload.role)
     db.add(user)
     await db.flush()
 
@@ -78,6 +98,7 @@ async def create_employee(db: AsyncSession, current_user: CurrentUser, payload: 
     )
     await db.commit()
     await db.refresh(employee)
+    employee.email = email  # type: ignore[attr-defined] # transient — for EmployeeCreateOut only
     return employee
 
 

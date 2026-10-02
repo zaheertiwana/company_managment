@@ -1,14 +1,14 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 
 from app.models.enums import EmploymentStatus, UserRole
 
 
 class EmployeeCreate(BaseModel):
-    # employee_code is intentionally absent — it's auto-generated server-side.
-    email: EmailStr
+    # employee_code and email are intentionally absent — both are auto-generated
+    # server-side (email from full_name + COMPANY_EMAIL_DOMAIN).
     password: str
     role: UserRole = UserRole.EMPLOYEE
     full_name: str
@@ -50,3 +50,10 @@ class EmployeeOut(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class EmployeeCreateOut(EmployeeOut):
+    """Only the create response includes the auto-generated login email, so the
+    admin can see it once — it's not part of the Employee profile data elsewhere."""
+
+    email: str

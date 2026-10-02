@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import CurrentUser, get_current_user
 from app.auth.permissions import Scope, require_permission
 from app.database import get_db
-from app.schemas.employee import EmployeeCreate, EmployeeOut, EmployeeUpdate
+from app.schemas.employee import EmployeeCreate, EmployeeCreateOut, EmployeeOut, EmployeeUpdate
 from app.schemas.project import ProjectOut
 from app.services import employee_service, project_service
 
@@ -23,13 +23,13 @@ async def list_employees(
     return employees
 
 
-@router.post("", response_model=EmployeeOut, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=EmployeeCreateOut, status_code=status.HTTP_201_CREATED)
 async def create_employee(
     payload: EmployeeCreate,
     db: AsyncSession = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
     _scope: Scope = Depends(require_permission("employees", "write")),
-) -> EmployeeOut:
+) -> EmployeeCreateOut:
     return await employee_service.create_employee(db, current_user, payload)
 
 

@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # cutoff). Timestamps are still stored in UTC — this only affects local-time comparisons.
     business_timezone: str = "Asia/Karachi"
 
+    # Domain used to auto-generate a new employee's login email from their name.
+    company_email_domain: str = "imta.dev"
+
 
 @lru_cache
 def get_settings() -> Settings:

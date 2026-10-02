@@ -14,7 +14,6 @@ import type { Department, Employee } from "@/types";
 
 const schema = z.object({
   full_name: z.string().min(1, "Name is required"),
-  email: z.string().email("Enter a valid email"),
   password: z.string().min(8, "Password must be at least 8 characters"),
   role: z.enum(["ADMIN", "HR", "MANAGER", "EMPLOYEE", "INTERN"]),
   designation: z.string().optional(),
@@ -31,6 +30,7 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [createdEmail, setCreatedEmail] = useState<string | null>(null);
 
   const {
     register,
@@ -60,6 +60,7 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
         setServerError(typeof data?.detail === "string" ? data.detail : "Failed to create employee");
         return;
       }
+      setCreatedEmail(data.email);
       reset({ role: "EMPLOYEE" });
       setOpen(false);
       router.refresh();
@@ -70,9 +71,16 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
 
   if (!open) {
     return (
-      <Button onClick={() => setOpen(true)} size="sm" className="self-start">
-        + New Employee
-      </Button>
+      <div className="flex flex-col items-start gap-2">
+        <Button onClick={() => { setOpen(true); setCreatedEmail(null); }} size="sm">
+          + New Employee
+        </Button>
+        {createdEmail && (
+          <p className="rounded-md border border-border bg-success px-3 py-2 text-sm text-success-foreground">
+            Employee created. Login email: <span className="font-semibold">{createdEmail}</span>
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -83,20 +91,17 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">
+            Login email is generated automatically from the first name (e.g. "Aqib" → aqib@{"{"}your
+            domain{"}"}, with a number appended if it's already taken).
+          </p>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="full_name">Full Name</Label>
               <Input id="full_name" {...register("full_name")} />
               {errors.full_name && <p className="text-sm text-destructive">{errors.full_name.message}</p>}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" {...register("email")} />
-              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="password">Temporary Password</Label>
               <Input id="password" type="password" {...register("password")} />
