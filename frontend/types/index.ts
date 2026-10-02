@@ -287,6 +287,7 @@ export interface MeetingNote {
   project_id: string | null;
   title: string;
   meeting_date: string;
+  attendee_ids: string[];
   attendees: string | null;
   notes: string;
   created_by: string;

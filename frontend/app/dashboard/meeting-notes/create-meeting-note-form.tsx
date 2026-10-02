@@ -11,7 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast-provider";
-import type { Project } from "@/types";
+import { MultiEmployeeSelect } from "@/components/dashboard/multi-employee-select";
+import type { Employee, Project } from "@/types";
 
 const schema = z.object({
   project_id: z.string().optional(),
@@ -23,10 +24,11 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-export function CreateMeetingNoteForm({ projects }: { projects: Project[] }) {
+export function CreateMeetingNoteForm({ projects, employees }: { projects: Project[]; employees: Employee[] }) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [attendeeIds, setAttendeeIds] = useState<string[]>([]);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -48,6 +50,7 @@ export function CreateMeetingNoteForm({ projects }: { projects: Project[] }) {
           project_id: values.project_id || null,
           title: values.title,
           meeting_date: values.meeting_date,
+          attendee_ids: attendeeIds,
           attendees: values.attendees || null,
           notes: values.notes,
         }),
@@ -59,8 +62,9 @@ export function CreateMeetingNoteForm({ projects }: { projects: Project[] }) {
         toast({ variant: "destructive", title: "Save failed", description: message });
         return;
       }
-      toast({ variant: "success", title: "Meeting note saved" });
+      toast({ variant: "success", title: "Meeting note saved", description: "Invited employees have been notified." });
       reset();
+      setAttendeeIds([]);
       setOpen(false);
       router.refresh();
     } finally {
@@ -111,9 +115,15 @@ export function CreateMeetingNoteForm({ projects }: { projects: Project[] }) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="attendees">Attendees (optional)</Label>
-            <Input id="attendees" placeholder="e.g. Client, PM, Lead Dev" {...register("attendees")} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label>Attendees (select employees — they'll be notified)</Label>
+              <MultiEmployeeSelect employees={employees} selected={attendeeIds} onChange={setAttendeeIds} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="attendees">Other attendees (optional, not in the system)</Label>
+              <Input id="attendees" placeholder="e.g. Client contact" {...register("attendees")} />
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">

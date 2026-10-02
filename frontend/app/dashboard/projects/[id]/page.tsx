@@ -125,7 +125,13 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
 
       <ProjectMedia projectId={project.id} documents={documents} />
 
-      <ProjectTaskTimeline tasks={tasks} employeeById={employeeById} />
+      <ProjectTaskTimeline
+        projectId={project.id}
+        tasks={tasks}
+        employees={employees}
+        employeeById={employeeById}
+        canEdit={canEdit}
+      />
 
       <Card>
         <CardHeader>

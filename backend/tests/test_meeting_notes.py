@@ -125,3 +125,62 @@ async def test_manager_cannot_edit_another_managers_note(client, make_user_emplo
 async def login_as_admin_for_setup(client, make_user_employee, login) -> str:
     await make_user_employee("setupadmin@t.dev", UserRole.ADMIN, employee_code="SA1")
     return await login("setupadmin@t.dev")
+
+
+async def test_inviting_attendees_notifies_them(client, make_user_employee, login):
+    await make_user_employee("hr@t.dev", UserRole.HR, employee_code="H1")
+    _, emp1 = await make_user_employee("emp1@t.dev", UserRole.EMPLOYEE, employee_code="E1")
+    _, emp2 = await make_user_employee("emp2@t.dev", UserRole.EMPLOYEE, employee_code="E2")
+    hr_token = await login("hr@t.dev")
+
+    res = await client.post(
+        "/api/meeting-notes",
+        headers=auth_header(hr_token),
+        json={
+            "title": "Sprint planning",
+            "meeting_date": "2026-11-01",
+            "attendee_ids": [str(emp1.id), str(emp2.id)],
+            "notes": "x",
+        },
+    )
+    assert res.status_code == 201, res.text
+    assert set(res.json()["attendee_ids"]) == {str(emp1.id), str(emp2.id)}
+
+    for email in ("emp1@t.dev", "emp2@t.dev"):
+        token = await login(email)
+        notifs = (await client.get("/api/notifications", headers=auth_header(token))).json()
+        assert any(n["type"] == "meeting_scheduled" for n in notifs), f"{email} was not notified"
+
+
+async def test_updating_attendee_ids_notifies_only_newly_added(client, make_user_employee, login):
+    await make_user_employee("hr@t.dev", UserRole.HR, employee_code="H2")
+    _, emp1 = await make_user_employee("emp3@t.dev", UserRole.EMPLOYEE, employee_code="E3")
+    _, emp2 = await make_user_employee("emp4@t.dev", UserRole.EMPLOYEE, employee_code="E4")
+    hr_token = await login("hr@t.dev")
+
+    note_id = (
+        await client.post(
+            "/api/meeting-notes",
+            headers=auth_header(hr_token),
+            json={
+                "title": "Design review",
+                "meeting_date": "2026-11-02",
+                "attendee_ids": [str(emp1.id)],
+                "notes": "x",
+            },
+        )
+    ).json()["id"]
+
+    update_res = await client.put(
+        f"/api/meeting-notes/{note_id}",
+        headers=auth_header(hr_token),
+        json={"attendee_ids": [str(emp1.id), str(emp2.id)]},
+    )
+    assert update_res.status_code == 200
+    assert set(update_res.json()["attendee_ids"]) == {str(emp1.id), str(emp2.id)}
+
+    # emp2 is newly added -> notified now.
+    emp2_token = await login("emp4@t.dev")
+    emp2_notifs = (await client.get("/api/notifications", headers=auth_header(emp2_token))).json()
+    meeting_notifs = [n for n in emp2_notifs if n["type"] == "meeting_scheduled"]
+    assert len(meeting_notifs) == 1

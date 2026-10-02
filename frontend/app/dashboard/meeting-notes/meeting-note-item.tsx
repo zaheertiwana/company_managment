@@ -11,17 +11,22 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast-provider";
-import type { MeetingNote, Project } from "@/types";
+import { MultiEmployeeSelect } from "@/components/dashboard/multi-employee-select";
+import type { Employee, MeetingNote, Project } from "@/types";
 
 export function MeetingNoteItem({
   note,
   projectName,
   projects,
+  employees,
+  attendeeNames,
   canEdit,
 }: {
   note: MeetingNote;
   projectName: string | undefined;
   projects: Project[];
+  employees: Employee[];
+  attendeeNames: string[];
   canEdit: boolean;
 }) {
   const router = useRouter();
@@ -31,6 +36,7 @@ export function MeetingNoteItem({
   const [projectId, setProjectId] = useState(note.project_id ?? "");
   const [title, setTitle] = useState(note.title);
   const [meetingDate, setMeetingDate] = useState(note.meeting_date);
+  const [attendeeIds, setAttendeeIds] = useState<string[]>(note.attendee_ids);
   const [attendees, setAttendees] = useState(note.attendees ?? "");
   const [notes, setNotes] = useState(note.notes);
   const [submitting, setSubmitting] = useState(false);
@@ -47,6 +53,7 @@ export function MeetingNoteItem({
           project_id: projectId || null,
           title,
           meeting_date: meetingDate,
+          attendee_ids: attendeeIds,
           attendees: attendees || null,
           notes,
         }),
@@ -115,9 +122,15 @@ export function MeetingNoteItem({
               </select>
             </div>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>Attendees</Label>
-            <Input value={attendees} onChange={(e) => setAttendees(e.target.value)} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label>Attendees (employees — newly added ones get notified)</Label>
+              <MultiEmployeeSelect employees={employees} selected={attendeeIds} onChange={setAttendeeIds} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Other attendees (not in the system)</Label>
+              <Input value={attendees} onChange={(e) => setAttendees(e.target.value)} />
+            </div>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label>Notes / Minutes</Label>
@@ -173,9 +186,14 @@ export function MeetingNoteItem({
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        {note.attendees && (
+        {(attendeeNames.length > 0 || note.attendees) && (
           <div className="flex flex-wrap gap-1.5">
-            {note.attendees.split(",").map((a) => (
+            {attendeeNames.map((name) => (
+              <Badge key={name} variant="secondary">
+                {name}
+              </Badge>
+            ))}
+            {note.attendees?.split(",").map((a) => (
               <Badge key={a.trim()} variant="outline">
                 {a.trim()}
               </Badge>
