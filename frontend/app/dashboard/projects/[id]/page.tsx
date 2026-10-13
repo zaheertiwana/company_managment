@@ -66,9 +66,9 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
       <ProjectDetailsCard
         project={project}
         client={clientById.get(project.client_id ?? "")}
-        manager={employeeById.get(project.manager_id ?? "")}
         clients={clients}
-        managers={employees}
+        employees={employees}
+        members={history.members}
         canEdit={canEdit}
       />
 

@@ -45,17 +45,11 @@ export function MessagesClient({
   initialConversations: Conversation[];
 }) {
   const { toast } = useToast();
+  const storageKey = `messages:activeContact:${currentUserId}`;
   const [conversations, setConversations] = useState<Conversation[]>(initialConversations);
-  const [activeContact, setActiveContact] = useState<Contact | null>(
-    initialConversations[0]
-      ? {
-          user_id: initialConversations[0].user_id,
-          full_name: initialConversations[0].full_name,
-          designation: initialConversations[0].designation,
-          email: initialConversations[0].email,
-        }
-      : null
-  );
+  // Starts empty — whatever the user last had open (or closed) is restored from
+  // sessionStorage below, so navigating away and back respects an explicit close.
+  const [activeContact, setActiveContact] = useState<Contact | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -79,6 +73,26 @@ export function MessagesClient({
       })
       .catch(() => {});
   };
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) setActiveContact(JSON.parse(saved));
+    } catch {
+      // ignore — worst case the thread just starts closed
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (activeContact) sessionStorage.setItem(storageKey, JSON.stringify(activeContact));
+      else sessionStorage.removeItem(storageKey);
+    } catch {
+      // ignore
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeContact]);
 
   useEffect(() => {
     const interval = setInterval(refreshConversations, 10000);

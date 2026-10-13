@@ -5,23 +5,23 @@ import { Pencil } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Client, Employee, Project } from "@/types";
+import type { Client, Employee, Project, ProjectMember } from "@/types";
 
 import { EditProjectForm } from "./edit-project-form";
 
 export function ProjectDetailsCard({
   project,
   client,
-  manager,
   clients,
-  managers,
+  employees,
+  members,
   canEdit,
 }: {
   project: Project;
   client: Client | undefined;
-  manager: Employee | undefined;
   clients: Client[];
-  managers: Employee[];
+  employees: Employee[];
+  members: ProjectMember[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -36,7 +36,8 @@ export function ProjectDetailsCard({
           <EditProjectForm
             project={project}
             clients={clients}
-            managers={managers}
+            employees={employees}
+            members={members}
             onDone={() => setEditing(false)}
           />
         </CardContent>
@@ -61,10 +62,6 @@ export function ProjectDetailsCard({
         <div>
           <p className="text-muted-foreground">Client</p>
           <p>{client?.name ?? "—"}</p>
-        </div>
-        <div>
-          <p className="text-muted-foreground">Manager</p>
-          <p>{manager?.full_name ?? "—"}</p>
         </div>
         <div>
           <p className="text-muted-foreground">Budget</p>

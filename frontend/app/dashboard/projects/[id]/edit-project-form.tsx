@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast-provider";
-import type { Client, Employee, Project } from "@/types";
+import { MultiEmployeeSelect } from "@/components/dashboard/multi-employee-select";
+import type { Client, Employee, Project, ProjectMember } from "@/types";
 
 const schema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -23,7 +24,6 @@ const schema = z.object({
   budget: z.string().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]),
   status: z.enum(["UPCOMING", "PLANNING", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED"]),
-  manager_id: z.string().optional(),
   technologies: z.string().optional(),
   requirements: z.string().optional(),
   notes: z.string().optional(),
@@ -35,18 +35,21 @@ type FormValues = z.infer<typeof schema>;
 export function EditProjectForm({
   project,
   clients,
-  managers,
+  employees,
+  members,
   onDone,
 }: {
   project: Project;
   clients: Client[];
-  managers: Employee[];
+  employees: Employee[];
+  members: ProjectMember[];
   onDone: () => void;
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [teamIds, setTeamIds] = useState<string[]>(members.map((m) => m.employee_id));
 
   const {
     register,
@@ -65,7 +68,6 @@ export function EditProjectForm({
       budget: project.budget != null ? String(project.budget) : "",
       priority: project.priority,
       status: project.status,
-      manager_id: project.manager_id ?? "",
       technologies: project.technologies?.join(", ") ?? "",
       requirements: project.requirements ?? "",
       notes: project.notes ?? "",
@@ -91,7 +93,6 @@ export function EditProjectForm({
           budget: values.budget ? Number(values.budget) : null,
           priority: values.priority,
           status: values.status,
-          manager_id: values.manager_id || null,
           technologies: values.technologies
             ? values.technologies.split(",").map((t) => t.trim()).filter(Boolean)
             : null,
@@ -107,7 +108,32 @@ export function EditProjectForm({
         toast({ variant: "destructive", title: "Update failed", description: message });
         return;
       }
-      toast({ variant: "success", title: "Project updated" });
+
+      const currentIds = members.map((m) => m.employee_id);
+      const toAdd = teamIds.filter((id) => !currentIds.includes(id));
+      const toRemove = members.filter((m) => !teamIds.includes(m.employee_id));
+
+      let teamChangeFailed = false;
+      for (const employeeId of toAdd) {
+        const addRes = await fetch(`/api/projects/${project.id}/members`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ employee_id: employeeId }),
+        });
+        if (!addRes.ok) teamChangeFailed = true;
+      }
+      for (const member of toRemove) {
+        const removeRes = await fetch(`/api/projects/${project.id}/members/${member.id}`, {
+          method: "DELETE",
+        });
+        if (!removeRes.ok) teamChangeFailed = true;
+      }
+
+      toast(
+        teamChangeFailed
+          ? { variant: "destructive", title: "Project updated, but some team changes failed" }
+          : { variant: "success", title: "Project updated" }
+      );
       router.refresh();
       onDone();
     } finally {
@@ -148,6 +174,11 @@ export function EditProjectForm({
           className="flex w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
           {...register("description")}
         />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label>Team (employees working on this project)</Label>
+        <MultiEmployeeSelect employees={employees} selected={teamIds} onChange={setTeamIds} />
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -196,21 +227,6 @@ export function EditProjectForm({
             <option value="ON_HOLD">On Hold</option>
             <option value="COMPLETED">Completed</option>
             <option value="CANCELLED">Cancelled</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
-          <Label htmlFor="manager_id">Manager</Label>
-          <select
-            id="manager_id"
-            className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-            {...register("manager_id")}
-          >
-            <option value="">Unassigned</option>
-            {managers.filter((m) => !m.is_super_admin).map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.full_name}
-              </option>
-            ))}
           </select>
         </div>
       </div>

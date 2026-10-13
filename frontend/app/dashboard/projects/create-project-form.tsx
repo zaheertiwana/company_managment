@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast-provider";
+import { MultiEmployeeSelect } from "@/components/dashboard/multi-employee-select";
 import type { Client, Employee } from "@/types";
 
 const schema = z.object({
@@ -21,11 +22,15 @@ const schema = z.object({
   start_date: z.string().optional(),
   expected_end_date: z.string().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]),
-  manager_id: z.string().optional(),
   is_public: z.boolean().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
+
+interface MilestoneRow {
+  title: string;
+  due_date: string;
+}
 
 function slugify(name: string): string {
   return name
@@ -42,7 +47,8 @@ export function CreateProjectForm({
 }: {
   clients: Client[];
   employees: Employee[];
-  /** When set (a MANAGER creating their own project), the manager field is hidden and forced to this id. */
+  /** When set (a MANAGER creating their own project), they're recorded as the
+   * project's manager behind the scenes — there's no manager picker in the form. */
   lockManagerTo?: string;
 }) {
   const router = useRouter();
@@ -52,6 +58,8 @@ export function CreateProjectForm({
   const [submitting, setSubmitting] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [teamIds, setTeamIds] = useState<string[]>([]);
+  const [milestones, setMilestones] = useState<MilestoneRow[]>([]);
 
   const {
     register,
@@ -69,6 +77,18 @@ export function CreateProjectForm({
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const addMilestoneRow = () => {
+    setMilestones((prev) => [...prev, { title: "", due_date: "" }]);
+  };
+
+  const updateMilestoneRow = (index: number, field: keyof MilestoneRow, value: string) => {
+    setMilestones((prev) => prev.map((m, i) => (i === index ? { ...m, [field]: value } : m)));
+  };
+
+  const removeMilestoneRow = (index: number) => {
+    setMilestones((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const onSubmit = async (values: FormValues) => {
     setServerError(null);
     setSubmitting(true);
@@ -84,7 +104,7 @@ export function CreateProjectForm({
           start_date: values.start_date || null,
           expected_end_date: values.expected_end_date || null,
           priority: values.priority,
-          manager_id: lockManagerTo ?? values.manager_id ?? null,
+          manager_id: lockManagerTo ?? null,
           is_public: values.is_public ?? false,
         }),
       });
@@ -94,6 +114,31 @@ export function CreateProjectForm({
         setServerError(message);
         toast({ variant: "destructive", title: "Create failed", description: message });
         return;
+      }
+
+      const warnings: string[] = [];
+
+      for (const employeeId of teamIds) {
+        const memberRes = await fetch(`/api/projects/${data.id}/members`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ employee_id: employeeId }),
+        });
+        if (!memberRes.ok) warnings.push("some team members couldn't be added");
+      }
+
+      for (const milestone of milestones) {
+        if (!milestone.title.trim()) continue;
+        const milestoneRes = await fetch("/api/milestones", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            project_id: data.id,
+            title: milestone.title.trim(),
+            due_date: milestone.due_date || null,
+          }),
+        });
+        if (!milestoneRes.ok) warnings.push("some milestones couldn't be added");
       }
 
       let uploadFailed = false;
@@ -114,10 +159,16 @@ export function CreateProjectForm({
       }
 
       if (!uploadFailed) {
-        toast({ variant: "success", title: "Project created" });
+        if (warnings.length > 0) {
+          toast({ variant: "destructive", title: "Project created with issues", description: [...new Set(warnings)].join("; ") });
+        } else {
+          toast({ variant: "success", title: "Project created" });
+        }
       }
       reset({ priority: "MEDIUM" });
       setFiles([]);
+      setTeamIds([]);
+      setMilestones([]);
       setOpen(false);
       router.push(`/dashboard/projects/${data.id}`);
       router.refresh();
@@ -174,45 +225,34 @@ export function CreateProjectForm({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="start_date">Start Date</Label>
-              <Input id="start_date" type="date" {...register("start_date")} />
+              <Label>Team (employees working on this project)</Label>
+              <MultiEmployeeSelect employees={employees} selected={teamIds} onChange={setTeamIds} />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="expected_end_date">Expected End</Label>
-              <Input id="expected_end_date" type="date" {...register("expected_end_date")} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="priority">Priority</Label>
-              <select
-                id="priority"
-                className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-                {...register("priority")}
-              >
-                <option value="LOW">Low</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="HIGH">High</option>
-                <option value="URGENT">Urgent</option>
-              </select>
-            </div>
-            {!lockManagerTo && (
+            <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="manager_id">Manager</Label>
+                <Label htmlFor="start_date">Start Date</Label>
+                <Input id="start_date" type="date" {...register("start_date")} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="expected_end_date">Expected End</Label>
+                <Input id="expected_end_date" type="date" {...register("expected_end_date")} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="priority">Priority</Label>
                 <select
-                  id="manager_id"
+                  id="priority"
                   className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-                  {...register("manager_id")}
+                  {...register("priority")}
                 >
-                  <option value="">Unassigned</option>
-                  {employees.filter((e) => !e.is_super_admin).map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.full_name}
-                    </option>
-                  ))}
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HIGH">High</option>
+                  <option value="URGENT">Urgent</option>
                 </select>
               </div>
-            )}
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -236,6 +276,42 @@ export function CreateProjectForm({
                     <button
                       type="button"
                       onClick={() => removeFile(i)}
+                      className="shrink-0 text-muted-foreground hover:text-destructive"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <Label>Milestones (optional)</Label>
+              <Button type="button" size="sm" variant="ghost" onClick={addMilestoneRow}>
+                + Add Milestone
+              </Button>
+            </div>
+            {milestones.length > 0 && (
+              <ul className="flex flex-col gap-2">
+                {milestones.map((m, i) => (
+                  <li key={i} className="flex items-center gap-2">
+                    <Input
+                      placeholder={`Step ${i + 1} title`}
+                      value={m.title}
+                      onChange={(e) => updateMilestoneRow(i, "title", e.target.value)}
+                      className="flex-1"
+                    />
+                    <Input
+                      type="date"
+                      value={m.due_date}
+                      onChange={(e) => updateMilestoneRow(i, "due_date", e.target.value)}
+                      className="w-40"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeMilestoneRow(i)}
                       className="shrink-0 text-muted-foreground hover:text-destructive"
                     >
                       <X className="h-4 w-4" />
