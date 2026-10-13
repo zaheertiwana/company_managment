@@ -6,7 +6,9 @@ import type { Attendance, CurrentUser, Employee } from "@/types";
 import { AttendanceRow } from "./attendance-row";
 import { MarkAttendanceForEmployee } from "./mark-attendance";
 
-const CAN_MARK_FOR_OTHERS = new Set(["ADMIN", "HR"]);
+// HR can view everyone's attendance but, like any other employee, can only check
+// itself in/out — only Admin can mark or correct attendance on someone else's behalf.
+const CAN_MARK_FOR_OTHERS = new Set(["ADMIN"]);
 
 function formatTime(iso: string | null) {
   if (!iso) return "—";

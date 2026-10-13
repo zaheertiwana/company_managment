@@ -16,9 +16,28 @@ from app.schemas.attendance import AttendanceUpdate
 from app.services.audit import record_audit_log
 from app.utils.serialization import jsonable_dict
 
-LATE_CUTOFF = time(9, 15)
+# The standard work day starts at 9:00 local time. Arriving 30+ minutes late marks
+# the day LATE; arriving 3+ hours late marks it HALF_DAY outright (checking in that
+# late means there's no realistic way to put in a full day).
+WORK_START_TIME = time(9, 0)
+LATE_THRESHOLD_MINUTES = 30
+HALF_DAY_LATE_THRESHOLD_MINUTES = 180
+# Separately, checking out with fewer than this many minutes worked (regardless of
+# when the day started) also downgrades the day to HALF_DAY.
 HALF_DAY_MINUTES = 240
 BUSINESS_TZ = ZoneInfo(settings.business_timezone)
+
+
+def _initial_status_for_checkin(local_check_in: datetime) -> AttendanceStatus:
+    work_start = local_check_in.replace(
+        hour=WORK_START_TIME.hour, minute=WORK_START_TIME.minute, second=0, microsecond=0
+    )
+    minutes_late = max(0, int((local_check_in - work_start).total_seconds() // 60))
+    if minutes_late >= HALF_DAY_LATE_THRESHOLD_MINUTES:
+        return AttendanceStatus.HALF_DAY
+    if minutes_late >= LATE_THRESHOLD_MINUTES:
+        return AttendanceStatus.LATE
+    return AttendanceStatus.PRESENT
 
 
 async def _get_today_row(db: AsyncSession, employee_id: uuid.UUID, work_date: date) -> Attendance | None:
@@ -45,7 +64,7 @@ async def check_in(
     if existing is not None and existing.check_out_time is not None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Attendance already completed for today")
 
-    initial_status = AttendanceStatus.LATE if local_now.time() > LATE_CUTOFF else AttendanceStatus.PRESENT
+    initial_status = _initial_status_for_checkin(local_now)
     row = existing or Attendance(employee_id=employee_id, work_date=today)
     row.check_in_time = now
     row.status = initial_status

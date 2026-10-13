@@ -36,7 +36,9 @@ async def test_hr_can_assign_task(client, make_user_employee, login):
     assert res.json()["assigned_to"] == str(worker.id)
 
 
-async def test_hr_can_check_in_employee_on_their_behalf(client, make_user_employee, login):
+async def test_hr_cannot_check_in_employee_on_their_behalf(client, make_user_employee, login):
+    """HR can see everyone's attendance but, like any other employee, can only check
+    itself in/out — it's silently restricted to its own record, not given someone else's."""
     await make_user_employee("hr@t.dev", UserRole.HR, employee_code="H3")
     _, worker = await make_user_employee("worker@t.dev", UserRole.EMPLOYEE, employee_code="W2")
     token = await login("hr@t.dev")
@@ -44,7 +46,7 @@ async def test_hr_can_check_in_employee_on_their_behalf(client, make_user_employ
     res = await client.post(f"/api/attendance/check-in?employee_id={worker.id}", headers=auth_header(token))
 
     assert res.status_code == 200, res.text
-    assert res.json()["employee_id"] == str(worker.id)
+    assert res.json()["employee_id"] != str(worker.id)
 
 
 async def test_employee_cannot_check_in_someone_else(client, make_user_employee, login):

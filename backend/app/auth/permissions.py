@@ -87,8 +87,10 @@ PERMISSION_MATRIX: dict[str, dict[str, dict[UserRole, Scope]]] = {
             UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
+        # HR can see everyone's attendance but, like any other employee, can only
+        # check itself in/out and cannot mark or correct other people's records.
         "write": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.OWN,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
     },
