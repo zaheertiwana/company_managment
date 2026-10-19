@@ -91,9 +91,9 @@ PERMISSION_MATRIX: dict[str, dict[str, dict[UserRole, Scope]]] = {
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
         # Admins may correct records but check-in/out is blocked in the attendance API.
-        # HR can see everyone's attendance but can only check itself in/out.
+        # HR/Manager see everyone's attendance but can only check themselves in/out.
         "write": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.OWN,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.OWN, UserRole.MANAGER: Scope.OWN,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
     },
