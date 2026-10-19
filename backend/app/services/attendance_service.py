@@ -193,22 +193,30 @@ async def get_attendance(db: AsyncSession, attendance_id: uuid.UUID) -> Attendan
     return result.scalar_one_or_none()
 
 
+def _recompute_total_minutes(row: Attendance) -> None:
+    """Keep total_minutes in sync with check-in/out. Cleared when either time is missing."""
+    if row.check_in_time is not None and row.check_out_time is not None:
+        row.total_minutes = int((row.check_out_time - row.check_in_time).total_seconds() // 60)
+    else:
+        row.total_minutes = None
+
+
 async def update_attendance(
     db: AsyncSession, current_user: CurrentUser, row: Attendance, payload: AttendanceUpdate
 ) -> Attendance:
-    """Admin/HR correction of a record (e.g. a missed check-out) — recomputes
-    total_minutes whenever both times end up set, same rule as check_out."""
+    """Admin/HR correction of a record — recomputes total_minutes from the
+    resulting check-in/out so Late by / Total / Short by stay consistent."""
     changes = payload.model_dump(exclude_unset=True)
     old_value = {field: getattr(row, field) for field in changes}
     for field, value in changes.items():
         setattr(row, field, value)
 
-    if row.check_in_time is not None and row.check_out_time is not None:
-        row.total_minutes = int((row.check_out_time - row.check_in_time).total_seconds() // 60)
+    _recompute_total_minutes(row)
 
     await record_audit_log(
         db, user_id=current_user.id, action="update", entity_type="attendance",
-        entity_id=row.id, old_value=jsonable_dict(old_value), new_value=jsonable_dict(changes),
+        entity_id=row.id, old_value=jsonable_dict(old_value),
+        new_value=jsonable_dict({**changes, "total_minutes": row.total_minutes}),
     )
     await db.commit()
     await db.refresh(row)

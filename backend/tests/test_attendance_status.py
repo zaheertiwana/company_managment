@@ -1,11 +1,13 @@
 from datetime import date, datetime
 
 from app.models.enums import AttendanceStatus
+from app.models.attendance import Attendance
 from app.services.attendance_service import (
     BUSINESS_TZ,
     MIN_FULL_DAY_MINUTES,
     SHIFT_MINUTES,
     _initial_status_for_checkin,
+    _recompute_total_minutes,
     _worked_full_day,
     is_working_day,
     latest_absence_eligible_date,
@@ -72,6 +74,30 @@ def test_skipped_minutes_against_seven_hour_shift():
     assert skipped_minutes_for_shift(8 * 60) is None
     assert skipped_minutes_for_shift(6 * 60) == 60
     assert skipped_minutes_for_shift(5 * 60 + 30) == 90
+
+
+def test_recompute_total_clears_when_checkout_removed():
+    row = Attendance(
+        check_in_time=_at(10, 0),
+        check_out_time=_at(10, 9),
+        total_minutes=9,
+    )
+    row.check_out_time = None
+    _recompute_total_minutes(row)
+    assert row.total_minutes is None
+    assert skipped_minutes_for_shift(row.total_minutes) is None
+
+
+def test_recompute_total_from_updated_times():
+    row = Attendance(
+        check_in_time=_at(10, 0),
+        check_out_time=_at(10, 9),
+        total_minutes=9,
+    )
+    row.check_out_time = _at(17, 0)
+    _recompute_total_minutes(row)
+    assert row.total_minutes == 7 * 60
+    assert skipped_minutes_for_shift(row.total_minutes) is None
 
 
 def test_working_days_are_monday_to_friday():
