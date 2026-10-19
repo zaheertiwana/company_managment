@@ -8,6 +8,11 @@ class DepartmentCreate(BaseModel):
     description: str | None = None
 
 
+class DepartmentUpdate(BaseModel):
+    name: str | None = None
+    description: str | None = None
+
+
 class DepartmentOut(BaseModel):
     id: uuid.UUID
     name: str

@@ -8,6 +8,7 @@ import type { ContactMessage, CurrentUser, Department, UserAccount } from "@/typ
 
 import { CreateUserForm } from "./create-user-form";
 import { DepartmentForm } from "./department-form";
+import { DepartmentRow } from "./department-row";
 import { EmailEdit } from "./email-edit";
 import { ActiveToggle, RoleSelect } from "./role-select";
 import { ResetPasswordButton } from "./reset-password-button";
@@ -45,14 +46,15 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <DepartmentForm />
-          <div className="flex flex-wrap gap-2">
-            {departments.map((d) => (
-              <Badge key={d.id} variant="secondary">
-                {d.name}
-              </Badge>
-            ))}
-            {departments.length === 0 && <p className="text-sm text-muted-foreground">No departments yet.</p>}
-          </div>
+          {departments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No departments yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {departments.map((d) => (
+                <DepartmentRow key={d.id} department={d} />
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
 

@@ -4,12 +4,11 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, serverApiFetch } from "@/lib/server-api";
-import type { Client, CurrentUser, Document, Employee, Milestone, ProjectHistory, Service, Task } from "@/types";
+import type { Client, CurrentUser, Document, Employee, Milestone, ProjectHistory, Service } from "@/types";
 
 import { ProjectDetailsCard } from "./project-details-card";
 import { ProjectMedia } from "./project-media";
 import { ProjectMilestones } from "./project-milestones";
-import { ProjectTaskTimeline } from "./project-task-timeline";
 
 export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
   const currentUser = await serverApiFetch<CurrentUser>("/api/auth/me");
@@ -22,14 +21,13 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
     throw err;
   }
 
-  const [employees, services, documents, clients, tasks, milestones] = await Promise.all([
+  const [employees, services, documents, clients, milestones] = await Promise.all([
     serverApiFetch<Employee[]>("/api/employees"),
     serverApiFetch<Service[]>("/api/services"),
     serverApiFetch<Document[]>(`/api/documents?entity_type=project&entity_id=${params.id}`).catch(
       () => [] as Document[]
     ),
     serverApiFetch<Client[]>("/api/clients").catch(() => [] as Client[]),
-    serverApiFetch<Task[]>(`/api/tasks?project_id=${params.id}`).catch(() => [] as Task[]),
     serverApiFetch<Milestone[]>(`/api/milestones?project_id=${params.id}`).catch(() => [] as Milestone[]),
   ]);
   const employeeById = new Map(employees.map((e) => [e.id, e]));
@@ -131,15 +129,6 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
       <ProjectMedia projectId={project.id} documents={documents} />
 
       <ProjectMilestones projectId={project.id} milestones={milestones} canEdit={canEdit} />
-
-      <ProjectTaskTimeline
-        projectId={project.id}
-        tasks={tasks}
-        employees={employees}
-        employeeById={employeeById}
-        milestones={milestones}
-        canEdit={canEdit}
-      />
 
       <Card>
         <CardHeader>
