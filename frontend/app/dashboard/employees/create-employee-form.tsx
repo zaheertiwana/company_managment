@@ -11,22 +11,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast-provider";
-import type { Department, Employee } from "@/types";
+import type { Department } from "@/types";
 
 const schema = z.object({
   full_name: z.string().min(1, "Name is required"),
+  email: z.string().email("Enter a valid email").optional().or(z.literal("")),
   password: z.string().min(8, "Password must be at least 8 characters"),
   role: z.enum(["ADMIN", "HR", "MANAGER", "EMPLOYEE", "INTERN"]),
   designation: z.string().optional(),
   phone: z.string().optional(),
   department_id: z.string().optional(),
-  manager_id: z.string().optional(),
   joining_date: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
 
-export function CreateEmployeeForm({ departments, managers }: { departments: Department[]; managers: Employee[] }) {
+export function CreateEmployeeForm({ departments }: { departments: Department[] }) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -39,7 +39,10 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { role: "EMPLOYEE" } });
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { role: "EMPLOYEE", email: "" },
+  });
 
   const onSubmit = async (values: FormValues) => {
     setServerError(null);
@@ -50,10 +53,10 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
+          email: values.email?.trim() || null,
           designation: values.designation || null,
           phone: values.phone || null,
           department_id: values.department_id || null,
-          manager_id: values.manager_id || null,
           joining_date: values.joining_date || null,
         }),
       });
@@ -65,7 +68,7 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
         return;
       }
       setCreatedEmail(data.email);
-      reset({ role: "EMPLOYEE" });
+      reset({ role: "EMPLOYEE", email: "" });
       setOpen(false);
       router.refresh();
     } finally {
@@ -96,15 +99,19 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
-            Login email is generated automatically from the first name (e.g. "Aqib" → aqib@{"{"}your
-            domain{"}"}, with a number appended if it's already taken).
+            Leave login email blank to auto-generate from the first name (e.g. &quot;Aqib&quot; → aqib@domain).
           </p>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="full_name">Full Name</Label>
               <Input id="full_name" {...register("full_name")} />
               {errors.full_name && <p className="text-sm text-destructive">{errors.full_name.message}</p>}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="email">Login Email (optional)</Label>
+              <Input id="email" type="email" placeholder="name@company.com" {...register("email")} />
+              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="password">Temporary Password</Label>
@@ -113,7 +120,7 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="role">Role</Label>
               <select
@@ -147,24 +154,9 @@ export function CreateEmployeeForm({ departments, managers }: { departments: Dep
                 ))}
               </select>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="manager_id">Manager</Label>
-              <select
-                id="manager_id"
-                className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-                {...register("manager_id")}
-              >
-                <option value="">None</option>
-                {managers.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.full_name}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="phone">Phone</Label>
               <Input id="phone" {...register("phone")} />

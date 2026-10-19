@@ -31,7 +31,7 @@ async def test_employee_cannot_create_project(client, make_user_employee, login)
     assert res.status_code == 403
 
 
-async def test_manager_cannot_create_project_for_another_manager(client, make_user_employee, login):
+async def test_manager_can_create_project_with_any_manager(client, make_user_employee, login):
     await make_user_employee("mgr1@t.dev", UserRole.MANAGER, employee_code="M1")
     _, mgr2 = await make_user_employee("mgr2@t.dev", UserRole.MANAGER, employee_code="M2")
     token = await login("mgr1@t.dev")
@@ -39,10 +39,25 @@ async def test_manager_cannot_create_project_for_another_manager(client, make_us
     res = await client.post(
         "/api/projects",
         headers=auth_header(token),
-        json={"name": "Hijack", "slug": "hijack", "manager_id": str(mgr2.id)},
+        json={"name": "Company Project", "slug": "company-project", "manager_id": str(mgr2.id)},
     )
 
-    assert res.status_code == 403
+    assert res.status_code == 201, res.text
+    assert res.json()["manager_id"] == str(mgr2.id)
+
+
+async def test_manager_can_create_project(client, make_user_employee, login):
+    await make_user_employee("mgr3@t.dev", UserRole.MANAGER, employee_code="M3")
+    token = await login("mgr3@t.dev")
+
+    res = await client.post(
+        "/api/projects",
+        headers=auth_header(token),
+        json={"name": "My Project", "slug": "my-project"},
+    )
+
+    assert res.status_code == 201, res.text
+    assert res.json()["progress_percentage"] == 0
 
 
 async def test_project_history_reflects_members_and_tasks(client, make_user_employee, login):

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Pencil } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Department, Employee } from "@/types";
@@ -12,15 +11,11 @@ import { EditEmployeeForm } from "./edit-employee-form";
 
 export function EmployeeProfileCard({
   employee,
-  manager,
   departments,
-  managers,
   canEdit,
 }: {
   employee: Employee;
-  manager: Employee | undefined;
   departments: Department[];
-  managers: Employee[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -30,7 +25,6 @@ export function EmployeeProfileCard({
       <EditEmployeeForm
         employee={employee}
         departments={departments}
-        managers={managers}
         onDone={() => setEditing(false)}
       />
     );
@@ -49,37 +43,15 @@ export function EmployeeProfileCard({
           )}
         </div>
       </CardHeader>
-      <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+      <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
         <div>
           <p className="text-muted-foreground">Phone</p>
           <p>{employee.phone ?? "—"}</p>
         </div>
         <div>
-          <p className="text-muted-foreground">Manager</p>
-          <p>{manager?.full_name ?? "—"}</p>
-        </div>
-        <div>
           <p className="text-muted-foreground">Joined</p>
           <p>{employee.joining_date ? new Date(employee.joining_date).toLocaleDateString() : "—"}</p>
         </div>
-        {employee.bio && (
-          <div className="sm:col-span-3">
-            <p className="text-muted-foreground">Bio</p>
-            <p>{employee.bio}</p>
-          </div>
-        )}
-        {employee.skills && employee.skills.length > 0 && (
-          <div className="sm:col-span-3">
-            <p className="mb-1 text-muted-foreground">Skills</p>
-            <div className="flex flex-wrap gap-1.5">
-              {employee.skills.map((s) => (
-                <Badge key={s} variant="outline">
-                  {s}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
       </CardContent>
     </Card>
   );

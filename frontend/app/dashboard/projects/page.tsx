@@ -35,13 +35,7 @@ export default async function ProjectsPage() {
         <span className="text-sm text-muted-foreground">{projects.length} total</span>
       </div>
 
-      {canCreate && (
-        <CreateProjectForm
-          clients={clients}
-          employees={employees}
-          lockManagerTo={currentUser.role === "MANAGER" ? currentUser.employee_id ?? undefined : undefined}
-        />
-      )}
+      {canCreate && <CreateProjectForm clients={clients} employees={employees} />}
 
       {projects.length === 0 ? (
         <Card>
@@ -58,9 +52,18 @@ export default async function ProjectsPage() {
                     <Badge variant={STATUS_VARIANT[project.status]}>{project.status.replace("_", " ")}</Badge>
                   </div>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-1 text-sm text-muted-foreground">
+                <CardContent className="flex flex-col gap-2 text-sm text-muted-foreground">
                   {project.description && <p className="line-clamp-2">{project.description}</p>}
-                  <div className="flex items-center gap-2 pt-2">
+                  <div className="flex items-center gap-2">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full bg-primary"
+                        style={{ width: `${project.progress_percentage ?? 0}%` }}
+                      />
+                    </div>
+                    <span className="shrink-0 text-xs">{project.progress_percentage ?? 0}%</span>
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
                     <Badge variant="outline">{project.priority}</Badge>
                     {project.is_public && <Badge variant="secondary">Public</Badge>}
                   </div>

@@ -34,7 +34,7 @@ export default async function EmployeesPage() {
         <span className="text-sm text-muted-foreground">{employees.length} total</span>
       </div>
 
-      {canCreate && <CreateEmployeeForm departments={departments} managers={employees} />}
+      {canCreate && <CreateEmployeeForm departments={departments} />}
 
       <Card>
         <CardHeader>

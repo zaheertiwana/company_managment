@@ -18,10 +18,8 @@ const schema = z.object({
   phone: z.string().optional(),
   designation: z.string().optional(),
   department_id: z.string().optional(),
-  manager_id: z.string().optional(),
-  skills: z.string().optional(),
+  joining_date: z.string().optional(),
   employment_status: z.enum(["ACTIVE", "ON_LEAVE", "INACTIVE", "TERMINATED"]),
-  bio: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -29,12 +27,10 @@ type FormValues = z.infer<typeof schema>;
 export function EditEmployeeForm({
   employee,
   departments,
-  managers,
   onDone,
 }: {
   employee: Employee;
   departments: Department[];
-  managers: Employee[];
   onDone: () => void;
 }) {
   const router = useRouter();
@@ -53,10 +49,8 @@ export function EditEmployeeForm({
       phone: employee.phone ?? "",
       designation: employee.designation ?? "",
       department_id: employee.department_id ?? "",
-      manager_id: employee.manager_id ?? "",
-      skills: employee.skills?.join(", ") ?? "",
+      joining_date: employee.joining_date ?? "",
       employment_status: employee.employment_status,
-      bio: employee.bio ?? "",
     },
   });
 
@@ -72,10 +66,8 @@ export function EditEmployeeForm({
           phone: values.phone || null,
           designation: values.designation || null,
           department_id: values.department_id || null,
-          manager_id: values.manager_id || null,
-          skills: values.skills ? values.skills.split(",").map((s) => s.trim()).filter(Boolean) : null,
+          joining_date: values.joining_date || null,
           employment_status: values.employment_status,
-          bio: values.bio || null,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -133,21 +125,8 @@ export function EditEmployeeForm({
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="manager_id">Manager</Label>
-              <select
-                id="manager_id"
-                className="flex h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-                {...register("manager_id")}
-              >
-                <option value="">None</option>
-                {managers
-                  .filter((m) => m.id !== employee.id)
-                  .map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.full_name}
-                    </option>
-                  ))}
-              </select>
+              <Label htmlFor="joining_date">Joining Date</Label>
+              <Input id="joining_date" type="date" {...register("joining_date")} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="employment_status">Status</Label>
@@ -162,21 +141,6 @@ export function EditEmployeeForm({
                 <option value="TERMINATED">Terminated</option>
               </select>
             </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="skills">Skills (comma-separated)</Label>
-            <Input id="skills" {...register("skills")} />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="bio">Bio</Label>
-            <textarea
-              id="bio"
-              rows={3}
-              className="flex w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              {...register("bio")}
-            />
           </div>
 
           {serverError && <p className="text-sm text-destructive">{serverError}</p>}

@@ -32,10 +32,12 @@ export function AttendanceRow({
   record,
   employeeName,
   canEdit,
+  showAdminMetrics = false,
 }: {
   record: Attendance;
   employeeName: string;
   canEdit: boolean;
+  showAdminMetrics?: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -98,6 +100,12 @@ export function AttendanceRow({
           />
         </td>
         <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.total_minutes)}</td>
+        {showAdminMetrics && (
+          <>
+            <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.late_minutes ?? null)}</td>
+            <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.skipped_minutes ?? null)}</td>
+          </>
+        )}
         <td className="px-6 py-3">
           <select
             value={recordStatus}
@@ -135,6 +143,12 @@ export function AttendanceRow({
       <td className="px-6 py-3 text-muted-foreground">{formatBusinessTime(record.check_in_time)}</td>
       <td className="px-6 py-3 text-muted-foreground">{formatBusinessTime(record.check_out_time)}</td>
       <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.total_minutes)}</td>
+      {showAdminMetrics && (
+        <>
+          <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.late_minutes ?? null)}</td>
+          <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.skipped_minutes ?? null)}</td>
+        </>
+      )}
       <td className="px-6 py-3">
         <Badge variant={STATUS_VARIANT[record.status]}>{record.status.replace("_", " ")}</Badge>
       </td>

@@ -85,6 +85,8 @@ export interface Project {
   requirements: string | null;
   notes: string | null;
   is_public: boolean;
+  /** Average of milestone progress percentages (0 when there are no milestones). */
+  progress_percentage: number;
   created_at: string;
   updated_at: string;
 }
@@ -125,6 +127,10 @@ export interface Attendance {
   check_in_time: string | null;
   check_out_time: string | null;
   total_minutes: number | null;
+  /** Minutes after 10:00 when late (after 10:30); null when on time or no check-in. */
+  late_minutes: number | null;
+  /** Minutes short of the 7-hour shift; null when complete or not checked out. */
+  skipped_minutes: number | null;
   status: AttendanceStatus;
   notes: string | null;
 }
@@ -134,7 +140,7 @@ export type DailyWorkStatus = "IN_PROGRESS" | "COMPLETED" | "BLOCKED";
 export interface DailyWorkUpdate {
   id: string;
   employee_id: string;
-  project_id: string;
+  project_id: string | null;
   task_id: string | null;
   work_date: string;
   description: string;
@@ -338,6 +344,7 @@ export interface Milestone {
   due_date: string | null;
   created_by: string;
   status: MilestoneStatus;
+  progress_percentage: number;
   task_count: number;
   completed_task_count: number;
   created_at: string;

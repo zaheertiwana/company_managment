@@ -31,7 +31,7 @@ async def test_admin_can_create_milestones_with_auto_sequence(client, make_user_
     assert first.json()["task_count"] == 0
 
 
-async def test_milestone_status_reflects_its_tasks(client, make_user_employee, login):
+async def test_admin_can_set_milestone_status_and_progress(client, make_user_employee, login):
     await make_user_employee("admin@t.dev", UserRole.ADMIN, employee_code="A2")
     token = await login("admin@t.dev")
     project_id = await _make_project(client, token)
@@ -42,31 +42,35 @@ async def test_milestone_status_reflects_its_tasks(client, make_user_employee, l
         )
     ).json()["id"]
 
-    task_id = (
-        await client.post(
-            "/api/tasks",
-            headers=auth_header(token),
-            json={"project_id": project_id, "title": "Wireframes", "milestone_id": milestone_id},
-        )
-    ).json()["id"]
+    in_progress = await client.put(
+        f"/api/milestones/{milestone_id}",
+        headers=auth_header(token),
+        json={"status": "IN_PROGRESS"},
+    )
+    assert in_progress.status_code == 200, in_progress.text
+    assert in_progress.json()["status"] == "IN_PROGRESS"
+    assert in_progress.json()["progress_percentage"] == 50
 
-    not_started = (
-        await client.get(f"/api/milestones?project_id={project_id}", headers=auth_header(token))
-    ).json()
-    assert not_started[0]["status"] == "NOT_STARTED"
+    progressed = await client.put(
+        f"/api/milestones/{milestone_id}",
+        headers=auth_header(token),
+        json={"progress_percentage": 75},
+    )
+    assert progressed.status_code == 200
+    assert progressed.json()["status"] == "IN_PROGRESS"
+    assert progressed.json()["progress_percentage"] == 75
 
-    await client.put(f"/api/tasks/{task_id}", headers=auth_header(token), json={"status": "IN_PROGRESS"})
-    in_progress = (
-        await client.get(f"/api/milestones?project_id={project_id}", headers=auth_header(token))
-    ).json()
-    assert in_progress[0]["status"] == "IN_PROGRESS"
+    completed = await client.put(
+        f"/api/milestones/{milestone_id}",
+        headers=auth_header(token),
+        json={"status": "COMPLETED"},
+    )
+    assert completed.status_code == 200
+    assert completed.json()["status"] == "COMPLETED"
+    assert completed.json()["progress_percentage"] == 100
 
-    await client.put(f"/api/tasks/{task_id}", headers=auth_header(token), json={"status": "COMPLETED"})
-    completed = (
-        await client.get(f"/api/milestones?project_id={project_id}", headers=auth_header(token))
-    ).json()
-    assert completed[0]["status"] == "COMPLETED"
-    assert completed[0]["completed_task_count"] == 1
+    project = await client.get(f"/api/projects/{project_id}", headers=auth_header(token))
+    assert project.json()["progress_percentage"] == 100
 
 
 async def test_sequential_gate_blocks_later_milestone_until_earlier_is_complete(
@@ -87,13 +91,6 @@ async def test_sequential_gate_blocks_later_milestone_until_earlier_is_complete(
         )
     ).json()["id"]
 
-    task1_id = (
-        await client.post(
-            "/api/tasks",
-            headers=auth_header(token),
-            json={"project_id": project_id, "title": "Wireframes", "milestone_id": m1},
-        )
-    ).json()["id"]
     task2_id = (
         await client.post(
             "/api/tasks",
@@ -109,9 +106,9 @@ async def test_sequential_gate_blocks_later_milestone_until_earlier_is_complete(
     assert blocked_res.status_code == 400
     assert "Design" in blocked_res.json()["detail"]
 
-    # Completing milestone 1's only task unblocks milestone 2.
+    # Marking milestone 1 complete unblocks milestone 2.
     complete_res = await client.put(
-        f"/api/tasks/{task1_id}", headers=auth_header(token), json={"status": "COMPLETED"}
+        f"/api/milestones/{m1}", headers=auth_header(token), json={"status": "COMPLETED"}
     )
     assert complete_res.status_code == 200
 
@@ -181,7 +178,7 @@ async def test_employee_cannot_write_milestones(client, make_user_employee, logi
     assert res.status_code == 403
 
 
-async def test_manager_cannot_manage_milestones_for_project_they_dont_manage(client, make_user_employee, login):
+async def test_manager_can_manage_milestones_for_any_project(client, make_user_employee, login):
     _, mgr1 = await make_user_employee("mgr1@t.dev", UserRole.MANAGER, employee_code="M1")
     await make_user_employee("mgr2@t.dev", UserRole.MANAGER, employee_code="M2")
     mgr1_token = await login("mgr1@t.dev")
@@ -197,7 +194,8 @@ async def test_manager_cannot_manage_milestones_for_project_they_dont_manage(cli
         "/api/milestones", headers=auth_header(mgr2_token), json={"project_id": project_id, "title": "Design"}
     )
 
-    assert res.status_code == 403
+    assert res.status_code == 201, res.text
+    assert res.json()["title"] == "Design"
 
 
 async def test_deleting_milestone_unlinks_its_tasks_instead_of_deleting_them(client, make_user_employee, login):

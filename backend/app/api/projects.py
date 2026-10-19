@@ -17,16 +17,27 @@ from app.schemas.project import (
     ProjectTimelineOut,
     ProjectUpdate,
 )
-from app.services import project_service
+from app.services import milestone_service, project_service
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
 
+async def _with_progress(db: AsyncSession, project) -> ProjectOut:
+    progress = await milestone_service.project_progress_percentage(db, project.id)
+    project.progress_percentage = progress  # type: ignore[attr-defined]
+    return project
+
+
+async def _with_progress_many(db: AsyncSession, projects: list) -> list:
+    progress_map = await milestone_service.progress_for_projects(db, [p.id for p in projects])
+    for project in projects:
+        project.progress_percentage = progress_map.get(project.id, 0)  # type: ignore[attr-defined]
+    return projects
+
+
 def _assert_can_manage(current_user: CurrentUser, project) -> None:
-    """ADMIN and HR can manage any project; MANAGER only the projects they manage."""
-    if current_user.role in (UserRole.ADMIN, UserRole.HR):
-        return
-    if current_user.role == UserRole.MANAGER and project.manager_id == current_user.employee_id:
+    """ADMIN, HR, and MANAGER can manage any project."""
+    if current_user.role in (UserRole.ADMIN, UserRole.HR, UserRole.MANAGER):
         return
     raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to manage this project")
 
@@ -37,7 +48,8 @@ async def list_projects(
     current_user: CurrentUser = Depends(get_current_user),
     scope: Scope = Depends(require_permission("projects", "read")),
 ) -> list[ProjectOut]:
-    return await project_service.list_projects(db, current_user, scope)
+    projects = await project_service.list_projects(db, current_user, scope)
+    return await _with_progress_many(db, projects)
 
 
 @router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
@@ -47,9 +59,8 @@ async def create_project(
     current_user: CurrentUser = Depends(get_current_user),
     _scope: Scope = Depends(require_permission("projects", "write")),
 ) -> ProjectOut:
-    if current_user.role == UserRole.MANAGER and payload.manager_id != current_user.employee_id:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Managers may only create projects they manage")
-    return await project_service.create_project(db, current_user, payload)
+    project = await project_service.create_project(db, current_user, payload)
+    return await _with_progress(db, project)
 
 
 @router.get("/{project_id}", response_model=ProjectOut)
@@ -61,7 +72,7 @@ async def get_project(
     project = await project_service.get_project(db, project_id)
     if project is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
-    return project
+    return await _with_progress(db, project)
 
 
 @router.put("/{project_id}", response_model=ProjectOut)
@@ -76,7 +87,8 @@ async def update_project(
     if project is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
     _assert_can_manage(current_user, project)
-    return await project_service.update_project(db, current_user, project, payload)
+    updated = await project_service.update_project(db, current_user, project, payload)
+    return await _with_progress(db, updated)
 
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)

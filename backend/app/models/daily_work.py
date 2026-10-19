@@ -16,15 +16,15 @@ class DailyWorkUpdate(UUIDPKMixin, TimestampMixin, Base):
     employee_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("employees.id"), nullable=False
     )
-    project_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("projects.id"), nullable=False
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id"), nullable=True
     )
     task_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tasks.id"), nullable=True
     )
     work_date: Mapped[date] = mapped_column(Date, nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    hours_worked: Mapped[float] = mapped_column(Numeric(4, 2), nullable=False)
+    hours_worked: Mapped[float] = mapped_column(Numeric(4, 2), default=0, nullable=False)
     status: Mapped[DailyWorkStatus] = mapped_column(
         Enum(DailyWorkStatus, name="daily_work_status"),
         default=DailyWorkStatus.IN_PROGRESS,

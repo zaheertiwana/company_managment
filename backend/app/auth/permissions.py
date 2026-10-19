@@ -41,17 +41,19 @@ PERMISSION_MATRIX: dict[str, dict[str, dict[UserRole, Scope]]] = {
     },
     "employees": {
         "read": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
+        # Managers view employees only — create/update/delete stay Admin/HR.
         "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL},
     },
     "projects": {
+        # Managers oversee all projects (no separate people-team scope).
         "read": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
-        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN},
+        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL},
     },
     "clients": {
         "read": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL},
@@ -66,29 +68,30 @@ PERMISSION_MATRIX: dict[str, dict[str, dict[UserRole, Scope]]] = {
     },
     "tasks": {
         "read": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
-        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN},
+        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL},
         "update_own_status": {UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN},
     },
     "daily_work": {
         "read": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
+        # Admins review submissions on Work Report; they do not log daily work.
         "write": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL,
+            UserRole.HR: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
     },
     "attendance": {
         "read": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
-        # HR can see everyone's attendance but, like any other employee, can only
-        # check itself in/out and cannot mark or correct other people's records.
+        # Admins may correct records but check-in/out is blocked in the attendance API.
+        # HR can see everyone's attendance but can only check itself in/out.
         "write": {
             UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.OWN,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
@@ -96,40 +99,40 @@ PERMISSION_MATRIX: dict[str, dict[str, dict[UserRole, Scope]]] = {
     },
     "leave_requests": {
         "read": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
         "write": {UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN},
-        "review": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM},
+        "review": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL},
     },
     "documents": {
         "read": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
         "write": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
     },
     "audit_logs": {"read": {UserRole.ADMIN: Scope.ALL}},
     "reports": {
         "read": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         }
     },
     "public_portfolio": {"write": {UserRole.ADMIN: Scope.ALL}},
     "meeting_notes": {
-        "read": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.TEAM},
-        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN},
+        "read": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL},
+        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL},
     },
     "milestones": {
         "read": {
-            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN,
+            UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
-        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN},
+        "write": {UserRole.ADMIN: Scope.ALL, UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.ALL},
     },
     "settings": {"write": {UserRole.ADMIN: Scope.ALL}},
 }

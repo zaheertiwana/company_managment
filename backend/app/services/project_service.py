@@ -218,6 +218,10 @@ async def get_project_history(db: AsyncSession, project: Project) -> dict:
 
     timeline = await get_timeline(db, project.id)
 
+    from app.services.milestone_service import project_progress_percentage
+
+    project.progress_percentage = await project_progress_percentage(db, project.id)  # type: ignore[attr-defined]
+
     return {
         "project": project,
         "members": members,

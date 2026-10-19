@@ -66,19 +66,13 @@ async def test_hr_can_log_daily_work_for_employee(client, make_user_employee, lo
     _, worker = await make_user_employee("worker@t.dev", UserRole.EMPLOYEE, employee_code="W3")
     token = await login("hr@t.dev")
 
-    project_id = (
-        await client.post("/api/projects", headers=auth_header(token), json={"name": "P", "slug": "p"})
-    ).json()["id"]
-
     res = await client.post(
         "/api/daily-work",
         headers=auth_header(token),
         json={
-            "project_id": project_id,
             "employee_id": str(worker.id),
             "work_date": "2026-09-03",
             "description": "Logged by HR",
-            "hours_worked": 3,
         },
     )
 
@@ -89,22 +83,15 @@ async def test_hr_can_log_daily_work_for_employee(client, make_user_employee, lo
 async def test_employee_cannot_log_daily_work_for_someone_else(client, make_user_employee, login):
     await make_user_employee("workera@t.dev", UserRole.EMPLOYEE, employee_code="WA2")
     _, worker_b = await make_user_employee("workerb@t.dev", UserRole.EMPLOYEE, employee_code="WB2")
-    await make_user_employee("admin@t.dev", UserRole.ADMIN, employee_code="A1")
-    admin_token = await login("admin@t.dev")
-    project_id = (
-        await client.post("/api/projects", headers=auth_header(admin_token), json={"name": "P", "slug": "p"})
-    ).json()["id"]
 
     token_a = await login("workera@t.dev")
     res = await client.post(
         "/api/daily-work",
         headers=auth_header(token_a),
         json={
-            "project_id": project_id,
             "employee_id": str(worker_b.id),
             "work_date": "2026-09-03",
             "description": "Trying to spoof",
-            "hours_worked": 1,
         },
     )
 

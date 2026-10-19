@@ -42,8 +42,7 @@ class TaskStatus(str, enum.Enum):
 
 
 class MilestoneStatus(str, enum.Enum):
-    """Derived from the milestone's tasks, never stored directly — see
-    milestone_service._derive_status."""
+    """Stored on the milestone — Admin/Manager set this (and progress %) manually."""
 
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"

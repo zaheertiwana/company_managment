@@ -1,4 +1,6 @@
+import asyncio
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -35,12 +37,55 @@ logger = logging.getLogger("app")
 
 is_production = settings.environment == "production"
 
+# How often the weekday auto-absent job runs (also triggered when attendance is listed).
+ABSENCE_JOB_INTERVAL_SECONDS = 15 * 60
+
+
+async def _run_absence_job_once() -> None:
+    from app.database import AsyncSessionLocal
+    from app.services.attendance_service import ensure_weekday_absences
+
+    try:
+        async with AsyncSessionLocal() as db:
+            created = await ensure_weekday_absences(db)
+            if created:
+                logger.info("Auto-marked %s attendance absence(s)", created)
+    except Exception:
+        logger.exception("Weekday absence job failed")
+
+
+async def _absence_job_loop(stop: asyncio.Event) -> None:
+    while not stop.is_set():
+        await _run_absence_job_once()
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=ABSENCE_JOB_INTERVAL_SECONDS)
+        except asyncio.TimeoutError:
+            continue
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Skip the background loop under pytest — list/get still call ensure_weekday_absences.
+    if settings.environment == "test":
+        yield
+        return
+
+    stop = asyncio.Event()
+    task = asyncio.create_task(_absence_job_loop(stop))
+    try:
+        yield
+    finally:
+        stop.set()
+        await task
+
+
 app = FastAPI(
     title="IMTA API",
     version="0.1.0",
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",
     openapi_url=None if is_production else "/openapi.json",
+    lifespan=lifespan,
 )
 
 app.state.limiter = limiter

@@ -33,7 +33,7 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
   const canFullyManage =
     currentUser.role === "ADMIN" ||
     currentUser.role === "HR" ||
-    (currentUser.role === "MANAGER" && project?.manager_id === currentUser.employee_id);
+    currentUser.role === "MANAGER";
   const isAssignee = Boolean(currentUser.employee_id && task.assignee_ids.includes(currentUser.employee_id));
   const canUpdateStatus = canFullyManage || isAssignee;
 

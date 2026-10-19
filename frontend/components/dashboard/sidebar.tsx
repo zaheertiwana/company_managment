@@ -4,9 +4,9 @@ import {
   LayoutDashboard,
   Users,
   FolderKanban,
-  ListChecks,
   Clock,
   NotebookPen,
+  ClipboardList,
   CalendarOff,
   Building2,
   Wrench,
@@ -20,25 +20,30 @@ import {
 import { MessagesNavBadge } from "@/components/dashboard/messages-nav-badge";
 import type { UserRole } from "@/types";
 
-const NAV_ITEMS: { href: string; label: string; icon: typeof LayoutDashboard; roles?: UserRole[] }[] = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/employees", label: "Employees", icon: Users },
-  { href: "/dashboard/projects", label: "Projects", icon: FolderKanban },
-  { href: "/dashboard/tasks", label: "Tasks", icon: ListChecks },
-  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
-  { href: "/dashboard/attendance", label: "Attendance", icon: Clock },
-  { href: "/dashboard/daily-work", label: "Daily Work", icon: NotebookPen },
-  { href: "/dashboard/leave-requests", label: "Leave Requests", icon: CalendarOff },
-  { href: "/dashboard/meeting-notes", label: "Meeting Notes", icon: StickyNote, roles: ["ADMIN", "HR", "MANAGER"] },
-  { href: "/dashboard/clients", label: "Clients", icon: Building2, roles: ["ADMIN", "HR", "MANAGER"] },
-  { href: "/dashboard/services", label: "Services", icon: Wrench },
-  { href: "/dashboard/reports", label: "Reports", icon: FileBarChart },
-  { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
+const ALL_ROLES: UserRole[] = ["ADMIN", "HR", "MANAGER", "EMPLOYEE", "INTERN"];
+const LEADS: UserRole[] = ["ADMIN", "HR", "MANAGER"];
+// Admins and managers review submissions on Work Report; they do not log daily work.
+const DAILY_WORK_ROLES: UserRole[] = ["HR", "EMPLOYEE", "INTERN"];
+
+const NAV_ITEMS: { href: string; label: string; icon: typeof LayoutDashboard; roles: UserRole[] }[] = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ALL_ROLES },
+  { href: "/dashboard/employees", label: "Employees", icon: Users, roles: ALL_ROLES },
+  { href: "/dashboard/projects", label: "Projects", icon: FolderKanban, roles: ALL_ROLES },
+  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare, roles: ALL_ROLES },
+  { href: "/dashboard/attendance", label: "Attendance", icon: Clock, roles: ALL_ROLES },
+  { href: "/dashboard/daily-work", label: "Daily Work", icon: NotebookPen, roles: DAILY_WORK_ROLES },
+  { href: "/dashboard/work-report", label: "Work Report", icon: ClipboardList, roles: LEADS },
+  { href: "/dashboard/leave-requests", label: "Leave Requests", icon: CalendarOff, roles: ALL_ROLES },
+  { href: "/dashboard/meeting-notes", label: "Meeting Notes", icon: StickyNote, roles: LEADS },
+  { href: "/dashboard/clients", label: "Clients", icon: Building2, roles: LEADS },
+  { href: "/dashboard/services", label: "Services", icon: Wrench, roles: ALL_ROLES },
+  { href: "/dashboard/reports", label: "Reports", icon: FileBarChart, roles: ALL_ROLES },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell, roles: ALL_ROLES },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings, roles: ["ADMIN"] },
 ];
 
 export function Sidebar({ role }: { role: UserRole }) {
-  const items = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role));
+  const items = NAV_ITEMS.filter((item) => item.roles.includes(role));
 
   return (
     <aside className="hidden w-64 shrink-0 border-r border-border bg-card px-4 py-6 md:block">

@@ -1,17 +1,23 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from app.models.enums import AttendanceStatus
 from app.services.attendance_service import (
     BUSINESS_TZ,
-    HALF_DAY_MINUTES,
+    MIN_FULL_DAY_MINUTES,
     SHIFT_MINUTES,
     _initial_status_for_checkin,
+    _worked_full_day,
+    is_working_day,
+    latest_absence_eligible_date,
+    minutes_late_for_checkin,
+    skipped_minutes_for_shift,
+    status_after_checkout,
 )
 
 
 def test_shift_is_seven_hours_from_10_to_17():
     assert SHIFT_MINUTES == 7 * 60
-    assert HALF_DAY_MINUTES == 210
+    assert MIN_FULL_DAY_MINUTES == 5 * 60
 
 
 def _at(hour: int, minute: int) -> datetime:
@@ -20,12 +26,12 @@ def _at(hour: int, minute: int) -> datetime:
 
 def test_checkin_on_time_is_present():
     assert _initial_status_for_checkin(_at(10, 0)) == AttendanceStatus.PRESENT
-    assert _initial_status_for_checkin(_at(10, 29)) == AttendanceStatus.PRESENT
+    assert _initial_status_for_checkin(_at(10, 30)) == AttendanceStatus.PRESENT
     assert _initial_status_for_checkin(_at(9, 45)) == AttendanceStatus.PRESENT
 
 
-def test_checkin_30_or_more_minutes_late_is_late():
-    assert _initial_status_for_checkin(_at(10, 30)) == AttendanceStatus.LATE
+def test_checkin_after_10_30_is_late():
+    assert _initial_status_for_checkin(_at(10, 31)) == AttendanceStatus.LATE
     assert _initial_status_for_checkin(_at(12, 0)) == AttendanceStatus.LATE
     assert _initial_status_for_checkin(_at(12, 59)) == AttendanceStatus.LATE
 
@@ -33,3 +39,55 @@ def test_checkin_30_or_more_minutes_late_is_late():
 def test_checkin_3_or_more_hours_late_is_half_day():
     assert _initial_status_for_checkin(_at(13, 0)) == AttendanceStatus.HALF_DAY
     assert _initial_status_for_checkin(_at(16, 0)) == AttendanceStatus.HALF_DAY
+
+
+def test_minutes_late_for_checkin():
+    assert minutes_late_for_checkin(None) is None
+    assert minutes_late_for_checkin(_at(10, 0)) == 0
+    assert minutes_late_for_checkin(_at(10, 30)) == 30
+    assert minutes_late_for_checkin(_at(11, 15)) == 75
+
+
+def test_full_day_requires_at_least_five_hours():
+    assert _worked_full_day(5 * 60) is True
+    assert _worked_full_day(5 * 60 - 1) is False
+    assert _worked_full_day(4 * 60) is False
+
+
+def test_late_stays_late_when_hours_made_up_after_five():
+    # 11:00–18:00 = 7h: full day hours, still LATE
+    assert status_after_checkout(AttendanceStatus.LATE, 7 * 60) == AttendanceStatus.LATE
+    assert status_after_checkout(AttendanceStatus.LATE, 5 * 60) == AttendanceStatus.LATE
+    assert status_after_checkout(AttendanceStatus.LATE, 4 * 60) == AttendanceStatus.LATE
+
+
+def test_present_under_five_hours_becomes_half_day():
+    assert status_after_checkout(AttendanceStatus.PRESENT, 5 * 60) == AttendanceStatus.PRESENT
+    assert status_after_checkout(AttendanceStatus.PRESENT, 4 * 60) == AttendanceStatus.HALF_DAY
+
+
+def test_skipped_minutes_against_seven_hour_shift():
+    assert skipped_minutes_for_shift(None) is None
+    assert skipped_minutes_for_shift(7 * 60) is None
+    assert skipped_minutes_for_shift(8 * 60) is None
+    assert skipped_minutes_for_shift(6 * 60) == 60
+    assert skipped_minutes_for_shift(5 * 60 + 30) == 90
+
+
+def test_working_days_are_monday_to_friday():
+    # 2026-10-19 is a Monday
+    assert is_working_day(date(2026, 10, 19)) is True
+    assert is_working_day(date(2026, 10, 23)) is True  # Friday
+    assert is_working_day(date(2026, 10, 24)) is False  # Saturday
+    assert is_working_day(date(2026, 10, 25)) is False  # Sunday
+
+
+def test_absence_eligible_date_waits_until_shift_end():
+    monday_morning = datetime(2026, 10, 19, 11, 0, tzinfo=BUSINESS_TZ)
+    assert latest_absence_eligible_date(monday_morning) == date(2026, 10, 16)  # prior Friday
+
+    monday_evening = datetime(2026, 10, 19, 17, 0, tzinfo=BUSINESS_TZ)
+    assert latest_absence_eligible_date(monday_evening) == date(2026, 10, 19)
+
+    saturday = datetime(2026, 10, 24, 12, 0, tzinfo=BUSINESS_TZ)
+    assert latest_absence_eligible_date(saturday) == date(2026, 10, 23)  # Friday

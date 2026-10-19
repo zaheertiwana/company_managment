@@ -36,6 +36,16 @@ async def update_user(
             raise HTTPException(status.HTTP_403_FORBIDDEN, "The Super Admin cannot be deactivated")
 
     changes = payload.model_dump(exclude_unset=True)
+    if "email" in changes and changes["email"] is not None:
+        new_email = str(changes["email"]).strip().lower()
+        if new_email != user.email.lower():
+            conflict = await db.execute(
+                select(User.id).where(User.email == new_email, User.id != user.id)
+            )
+            if conflict.scalar_one_or_none() is not None:
+                raise HTTPException(status.HTTP_409_CONFLICT, "Email is already in use")
+        changes["email"] = new_email
+
     old_value = {field: getattr(user, field) for field in changes}
     for field, value in changes.items():
         setattr(user, field, value)

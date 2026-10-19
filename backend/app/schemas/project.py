@@ -59,6 +59,8 @@ class ProjectOut(BaseModel):
     requirements: str | None
     notes: str | None
     is_public: bool
+    # Average of milestone progress_percentage values (0 when there are no milestones).
+    progress_percentage: int = 0
     created_at: datetime
     updated_at: datetime
 

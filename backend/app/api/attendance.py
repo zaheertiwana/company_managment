@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import CurrentUser, get_current_user
 from app.auth.permissions import Scope, require_permission
 from app.database import get_db
+from app.models.enums import UserRole
 from app.schemas.attendance import AttendanceOut, AttendanceUpdate
 from app.services import attendance_service
 
@@ -15,13 +16,18 @@ router = APIRouter(prefix="/api/attendance", tags=["attendance"])
 
 
 def _resolve_target(current_user: CurrentUser, scope: Scope, employee_id: uuid.UUID | None) -> uuid.UUID | None:
-    """OWN-scope callers may only ever act on themselves; ALL-scope (admin/HR) may
+    """OWN-scope callers may only ever act on themselves; ALL-scope may
     target any employee_id, defaulting to themselves when none is given."""
     if employee_id is None or scope == Scope.OWN:
         return current_user.employee_id
     if scope != Scope.ALL:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to act on behalf of another employee")
     return employee_id
+
+
+def _assert_can_check_in_out(current_user: CurrentUser) -> None:
+    if current_user.role == UserRole.ADMIN:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admins cannot mark attendance")
 
 
 @router.get("", response_model=list[AttendanceOut])
@@ -58,6 +64,7 @@ async def check_in(
     current_user: CurrentUser = Depends(get_current_user),
     scope: Scope = Depends(require_permission("attendance", "write")),
 ) -> AttendanceOut:
+    _assert_can_check_in_out(current_user)
     target = _resolve_target(current_user, scope, employee_id)
     return await attendance_service.check_in(db, current_user, target)
 
@@ -69,6 +76,7 @@ async def check_out(
     current_user: CurrentUser = Depends(get_current_user),
     scope: Scope = Depends(require_permission("attendance", "write")),
 ) -> AttendanceOut:
+    _assert_can_check_in_out(current_user)
     target = _resolve_target(current_user, scope, employee_id)
     return await attendance_service.check_out(db, current_user, target)
 

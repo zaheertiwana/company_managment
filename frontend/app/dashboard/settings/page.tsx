@@ -6,7 +6,9 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { serverApiFetch } from "@/lib/server-api";
 import type { ContactMessage, CurrentUser, Department, UserAccount } from "@/types";
 
+import { CreateUserForm } from "./create-user-form";
 import { DepartmentForm } from "./department-form";
+import { EmailEdit } from "./email-edit";
 import { ActiveToggle, RoleSelect } from "./role-select";
 import { ResetPasswordButton } from "./reset-password-button";
 import { UnlockButton } from "./unlock-button";
@@ -59,6 +61,7 @@ export default async function SettingsPage() {
           <CardTitle>Users & Roles</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
+          <CreateUserForm />
           <table className="w-full text-sm">
             <thead className="border-b border-border text-left text-muted-foreground">
               <tr>
@@ -74,7 +77,7 @@ export default async function SettingsPage() {
                 <tr key={u.id}>
                   <td className="px-6 py-3 font-medium">
                     <div className="flex items-center gap-2">
-                      {u.email}
+                      <EmailEdit userId={u.id} email={u.email} />
                       {u.is_super_admin && (
                         <Badge variant="secondary" className="gap-1">
                           <ShieldCheck className="h-3 w-3" />

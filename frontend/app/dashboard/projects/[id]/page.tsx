@@ -38,9 +38,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
 
   const { project } = history;
   const canEdit =
-    currentUser.role === "ADMIN" ||
-    currentUser.role === "HR" ||
-    (currentUser.role === "MANAGER" && project.manager_id === currentUser.employee_id);
+    currentUser.role === "ADMIN" || currentUser.role === "HR" || currentUser.role === "MANAGER";
   const canDelete = canEdit;
 
   return (
@@ -72,7 +70,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         canEdit={canEdit}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard label="Team" value={history.members.length} />
         <StatCard label="Tasks" value={history.task_count} />
         <StatCard label="Completed Tasks" value={history.completed_task_count} />
@@ -81,6 +79,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
           label="Milestones"
           value={`${milestones.filter((m) => m.status === "COMPLETED").length}/${milestones.length}`}
         />
+        <StatCard label="Progress" value={`${project.progress_percentage ?? 0}%`} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
