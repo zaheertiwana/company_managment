@@ -80,8 +80,9 @@ PERMISSION_MATRIX: dict[str, dict[str, dict[UserRole, Scope]]] = {
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
         # Admins review submissions on Work Report; they do not log daily work.
+        # HR/Manager submit their own; HR may also edit any entry.
         "write": {
-            UserRole.HR: Scope.ALL,
+            UserRole.HR: Scope.ALL, UserRole.MANAGER: Scope.OWN,
             UserRole.EMPLOYEE: Scope.OWN, UserRole.INTERN: Scope.OWN,
         },
     },

@@ -22,8 +22,8 @@ import type { UserRole } from "@/types";
 
 const ALL_ROLES: UserRole[] = ["ADMIN", "HR", "MANAGER", "EMPLOYEE", "INTERN"];
 const LEADS: UserRole[] = ["ADMIN", "HR", "MANAGER"];
-// Admins and managers review submissions on Work Report; they do not log daily work.
-const DAILY_WORK_ROLES: UserRole[] = ["HR", "EMPLOYEE", "INTERN"];
+// Admins review on Work Report; HR/Manager/Employee/Intern submit daily work.
+const DAILY_WORK_ROLES: UserRole[] = ["HR", "MANAGER", "EMPLOYEE", "INTERN"];
 
 const NAV_ITEMS: { href: string; label: string; icon: typeof LayoutDashboard; roles: UserRole[] }[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ALL_ROLES },
