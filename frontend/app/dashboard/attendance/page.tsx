@@ -1,5 +1,6 @@
 import { CheckInOutButton } from "@/components/dashboard/checkin-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatBusinessTime } from "@/lib/datetime";
 import { serverApiFetch } from "@/lib/server-api";
 import type { Attendance, CurrentUser, Employee } from "@/types";
 
@@ -9,11 +10,6 @@ import { MarkAttendanceForEmployee } from "./mark-attendance";
 // HR can view everyone's attendance but, like any other employee, can only check
 // itself in/out — only Admin can mark or correct attendance on someone else's behalf.
 const CAN_MARK_FOR_OTHERS = new Set(["ADMIN"]);
-
-function formatTime(iso: string | null) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-}
 
 function formatDuration(minutes: number | null) {
   if (minutes === null) return "—";
@@ -33,7 +29,10 @@ export default async function AttendancePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Attendance</h1>
+      <div>
+        <h1 className="text-2xl font-semibold">Attendance</h1>
+        <p className="text-sm text-muted-foreground">Shift 10:00 AM – 5:00 PM · 7 hours · Asia/Karachi</p>
+      </div>
 
       {canMarkForOthers && <MarkAttendanceForEmployee employees={employees} />}
 
@@ -46,11 +45,11 @@ export default async function AttendancePage() {
             <div className="flex gap-6 text-sm">
               <div>
                 <p className="text-muted-foreground">Check In</p>
-                <p className="text-lg font-semibold">{formatTime(today?.check_in_time ?? null)}</p>
+                <p className="text-lg font-semibold">{formatBusinessTime(today?.check_in_time ?? null)}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Check Out</p>
-                <p className="text-lg font-semibold">{formatTime(today?.check_out_time ?? null)}</p>
+                <p className="text-lg font-semibold">{formatBusinessTime(today?.check_out_time ?? null)}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Total</p>

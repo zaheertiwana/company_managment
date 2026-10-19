@@ -22,9 +22,12 @@ FROM node:20-alpine AS runner
 
 WORKDIR /app
 
+RUN apk add --no-cache tzdata
+
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
+ENV TZ=Asia/Karachi
 
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public

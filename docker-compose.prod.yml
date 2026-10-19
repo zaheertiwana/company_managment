@@ -7,6 +7,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+      TZ: Asia/Karachi
+      PGTZ: Asia/Karachi
     volumes:
       - cm_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -33,6 +35,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       ENVIRONMENT: production
       BUSINESS_TIMEZONE: Asia/Karachi
+      TZ: Asia/Karachi
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     # Bound to localhost only — the host's existing nginx reverse-proxies to this,
     # it is never exposed directly to the internet.
@@ -54,6 +57,7 @@ services:
       # depend on the public api.* domain/cert being reachable from itself.
       BACKEND_URL: http://backend:8000
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      TZ: Asia/Karachi
     ports:
       - "127.0.0.1:3001:3000"
     networks:

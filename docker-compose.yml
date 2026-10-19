@@ -6,6 +6,8 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: company_management
+      TZ: Asia/Karachi
+      PGTZ: Asia/Karachi
     volumes:
       - pgdata:/var/lib/postgresql
     networks:
@@ -15,6 +17,8 @@ services:
     build:
       context: ./backend
     restart: unless-stopped
+    environment:
+      TZ: Asia/Karachi
     env_file:
       - ./backend/.env
     # Applies any pending Alembic migrations on every container start before serving
@@ -34,6 +38,7 @@ services:
     environment:
       BACKEND_URL: http://backend:8000
       NEXT_PUBLIC_API_URL: http://backend:8000
+      TZ: Asia/Karachi
     ports:
       - "3000:3000"
     depends_on:

@@ -16,15 +16,19 @@ from app.schemas.attendance import AttendanceUpdate
 from app.services.audit import record_audit_log
 from app.utils.serialization import jsonable_dict
 
-# The standard work day starts at 9:00 local time. Arriving 30+ minutes late marks
+# Office shift is 10:00–17:00 local time (7 hours). Arriving 30+ minutes late marks
 # the day LATE; arriving 3+ hours late marks it HALF_DAY outright (checking in that
 # late means there's no realistic way to put in a full day).
-WORK_START_TIME = time(9, 0)
+WORK_START_TIME = time(10, 0)
+WORK_END_TIME = time(17, 0)
+SHIFT_MINUTES = (WORK_END_TIME.hour * 60 + WORK_END_TIME.minute) - (
+    WORK_START_TIME.hour * 60 + WORK_START_TIME.minute
+)
 LATE_THRESHOLD_MINUTES = 30
 HALF_DAY_LATE_THRESHOLD_MINUTES = 180
-# Separately, checking out with fewer than this many minutes worked (regardless of
-# when the day started) also downgrades the day to HALF_DAY.
-HALF_DAY_MINUTES = 240
+# Checking out with fewer than half a shift worked (regardless of when the day
+# started) also downgrades the day to HALF_DAY.
+HALF_DAY_MINUTES = SHIFT_MINUTES // 2
 BUSINESS_TZ = ZoneInfo(settings.business_timezone)
 
 
