@@ -70,9 +70,8 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         canEdit={canEdit}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Team" value={history.members.length} />
-        <StatCard label="Hours Logged" value={history.total_hours_logged} />
         <StatCard
           label="Milestones"
           value={`${milestones.filter((m) => m.status === "COMPLETED").length}/${milestones.length}`}

@@ -97,10 +97,9 @@ class ProjectTimelineOut(BaseModel):
 
 
 class ProjectHistoryOut(BaseModel):
-    """Full traceability rollup for a single project: team, hours, timeline."""
+    """Full traceability rollup for a single project: team and timeline."""
 
     project: ProjectOut
     members: list[ProjectMemberOut]
     service_ids: list[uuid.UUID]
-    total_hours_logged: float
     timeline: list[ProjectTimelineOut]

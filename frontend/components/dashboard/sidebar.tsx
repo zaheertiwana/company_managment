@@ -22,12 +22,13 @@ import type { UserRole } from "@/types";
 
 const ALL_ROLES: UserRole[] = ["ADMIN", "HR", "MANAGER", "EMPLOYEE", "INTERN"];
 const LEADS: UserRole[] = ["ADMIN", "HR", "MANAGER"];
+const EMPLOYEE_DIRECTORY_ROLES: UserRole[] = ["ADMIN", "HR", "MANAGER", "INTERN"];
 // Admins review on Work Report; HR/Manager/Employee/Intern submit daily work.
 const DAILY_WORK_ROLES: UserRole[] = ["HR", "MANAGER", "EMPLOYEE", "INTERN"];
 
 const NAV_ITEMS: { href: string; label: string; icon: typeof LayoutDashboard; roles: UserRole[] }[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ALL_ROLES },
-  { href: "/dashboard/employees", label: "Employees", icon: Users, roles: ALL_ROLES },
+  { href: "/dashboard/employees", label: "Employees", icon: Users, roles: EMPLOYEE_DIRECTORY_ROLES },
   { href: "/dashboard/projects", label: "Projects", icon: FolderKanban, roles: ALL_ROLES },
   { href: "/dashboard/messages", label: "Messages", icon: MessageSquare, roles: ALL_ROLES },
   { href: "/dashboard/attendance", label: "Attendance", icon: Clock, roles: ALL_ROLES },

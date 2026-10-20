@@ -111,7 +111,6 @@ export interface ProjectHistory {
   project: Project;
   members: ProjectMember[];
   service_ids: string[];
-  total_hours_logged: number;
   timeline: ProjectTimelineEvent[];
 }
 

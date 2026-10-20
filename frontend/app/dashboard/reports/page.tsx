@@ -59,7 +59,7 @@ export default async function ReportsPage() {
           <CardContent>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               <StatCard label="Projects" value={myReport.project_count} />
-              <StatCard label="Hours Logged" value={myReport.total_hours_logged} />
+              <StatCard label="Hours Logged" value={`${myReport.total_hours_logged}h`} />
               <StatCard label="Present Days" value={myReport.attendance_present} />
             </div>
           </CardContent>

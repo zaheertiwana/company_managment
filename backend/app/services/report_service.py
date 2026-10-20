@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.models.attendance import Attendance
 from app.models.client import Client
-from app.models.daily_work import DailyWorkUpdate
 from app.models.employee import Employee
 from app.models.enums import AttendanceStatus, EmploymentStatus, ProjectStatus
 from app.models.project import Project, ProjectMember
@@ -78,12 +77,14 @@ async def get_employee_report(db: AsyncSession, employee_id: uuid.UUID) -> dict:
     )
     project_count = project_count_result.scalar_one()
 
-    hours_result = await db.execute(
-        select(func.coalesce(func.sum(DailyWorkUpdate.hours_worked), 0)).where(
-            DailyWorkUpdate.employee_id == employee_id
+    # Hours from completed attendance days (check-in → check-out).
+    minutes_result = await db.execute(
+        select(func.coalesce(func.sum(Attendance.total_minutes), 0)).where(
+            Attendance.employee_id == employee_id,
+            Attendance.total_minutes.is_not(None),
         )
     )
-    total_hours = float(hours_result.scalar_one())
+    total_hours = round(float(minutes_result.scalar_one()) / 60.0, 2)
 
     attendance_counts_result = await db.execute(
         select(Attendance.status, func.count(Attendance.id))

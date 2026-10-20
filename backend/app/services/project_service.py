@@ -1,12 +1,11 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CurrentUser
 from app.auth.permissions import Scope
-from app.models.daily_work import DailyWorkUpdate
 from app.models.project import Project, ProjectMember, ProjectService
 from app.models.timeline import ProjectTimeline
 from app.schemas.project import ProjectCreate, ProjectMemberCreate, ProjectUpdate
@@ -197,13 +196,6 @@ async def get_project_history(db: AsyncSession, project: Project) -> dict:
     )
     service_ids = list(service_ids_result.scalars().all())
 
-    hours_result = await db.execute(
-        select(func.coalesce(func.sum(DailyWorkUpdate.hours_worked), 0)).where(
-            DailyWorkUpdate.project_id == project.id
-        )
-    )
-    total_hours = float(hours_result.scalar_one())
-
     timeline = await get_timeline(db, project.id)
 
     from app.services.milestone_service import project_progress_percentage
@@ -214,6 +206,5 @@ async def get_project_history(db: AsyncSession, project: Project) -> dict:
         "project": project,
         "members": members,
         "service_ids": service_ids,
-        "total_hours_logged": total_hours,
         "timeline": timeline,
     }
