@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { BackButton } from "@/components/dashboard/back-button";
 import { DeleteButton } from "@/components/dashboard/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +42,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
 
   return (
     <div className="flex flex-col gap-6">
+      <BackButton fallbackHref="/dashboard/projects" />
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-center gap-3">
