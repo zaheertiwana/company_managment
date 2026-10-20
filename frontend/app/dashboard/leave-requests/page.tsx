@@ -15,12 +15,13 @@ export default async function LeaveRequestsPage() {
   ]);
   const employeeById = new Map(employees.map((e) => [e.id, e]));
   const canReview = REVIEWER_ROLES.has(currentUser.role);
+  const canSubmit = currentUser.role !== "ADMIN";
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Leave Requests</h1>
 
-      <LeaveRequestForm />
+      {canSubmit && <LeaveRequestForm />}
 
       <Card>
         <CardHeader>

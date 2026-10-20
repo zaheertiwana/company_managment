@@ -102,7 +102,7 @@ async def test_employee_cannot_change_title_of_own_task(client, make_user_employ
     assert update_res.json()["title"] == "Original Title"
 
 
-async def test_manager_cannot_delete_task_in_project_they_dont_manage(client, make_user_employee, login):
+async def test_manager_can_delete_task_in_any_project(client, make_user_employee, login):
     _, mgr1 = await make_user_employee("mgr1@t.dev", UserRole.MANAGER, employee_code="M1")
     await make_user_employee("mgr2@t.dev", UserRole.MANAGER, employee_code="M2")
     mgr1_token = await login("mgr1@t.dev")
@@ -122,7 +122,7 @@ async def test_manager_cannot_delete_task_in_project_they_dont_manage(client, ma
     mgr2_token = await login("mgr2@t.dev")
     res = await client.delete(f"/api/tasks/{task_id}", headers=auth_header(mgr2_token))
 
-    assert res.status_code == 403
+    assert res.status_code == 204
 
 
 async def test_task_can_have_multiple_assignees(client, make_user_employee, login):

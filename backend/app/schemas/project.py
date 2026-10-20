@@ -59,6 +59,8 @@ class ProjectOut(BaseModel):
     requirements: str | None
     notes: str | None
     is_public: bool
+    # Average of milestone progress_percentage values (0 when there are no milestones).
+    progress_percentage: int = 0
     created_at: datetime
     updated_at: datetime
 
@@ -95,13 +97,10 @@ class ProjectTimelineOut(BaseModel):
 
 
 class ProjectHistoryOut(BaseModel):
-    """Full traceability rollup for a single project: team, tasks, hours, timeline."""
+    """Full traceability rollup for a single project: team, hours, timeline."""
 
     project: ProjectOut
     members: list[ProjectMemberOut]
     service_ids: list[uuid.UUID]
-    task_count: int
-    completed_task_count: int
-    cancelled_task_count: int
     total_hours_logged: float
     timeline: list[ProjectTimelineOut]

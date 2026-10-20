@@ -43,13 +43,9 @@ function slugify(name: string): string {
 export function CreateProjectForm({
   clients,
   employees,
-  lockManagerTo,
 }: {
   clients: Client[];
   employees: Employee[];
-  /** When set (a MANAGER creating their own project), they're recorded as the
-   * project's manager behind the scenes — there's no manager picker in the form. */
-  lockManagerTo?: string;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -104,7 +100,7 @@ export function CreateProjectForm({
           start_date: values.start_date || null,
           expected_end_date: values.expected_end_date || null,
           priority: values.priority,
-          manager_id: lockManagerTo ?? null,
+          manager_id: null,
           is_public: values.is_public ?? false,
         }),
       });

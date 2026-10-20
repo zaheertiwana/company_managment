@@ -6,7 +6,10 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { serverApiFetch } from "@/lib/server-api";
 import type { ContactMessage, CurrentUser, Department, UserAccount } from "@/types";
 
+import { CreateUserForm } from "./create-user-form";
 import { DepartmentForm } from "./department-form";
+import { DepartmentRow } from "./department-row";
+import { EmailEdit } from "./email-edit";
 import { ActiveToggle, RoleSelect } from "./role-select";
 import { ResetPasswordButton } from "./reset-password-button";
 import { UnlockButton } from "./unlock-button";
@@ -43,14 +46,15 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <DepartmentForm />
-          <div className="flex flex-wrap gap-2">
-            {departments.map((d) => (
-              <Badge key={d.id} variant="secondary">
-                {d.name}
-              </Badge>
-            ))}
-            {departments.length === 0 && <p className="text-sm text-muted-foreground">No departments yet.</p>}
-          </div>
+          {departments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No departments yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {departments.map((d) => (
+                <DepartmentRow key={d.id} department={d} />
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
 
@@ -59,6 +63,7 @@ export default async function SettingsPage() {
           <CardTitle>Users & Roles</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
+          <CreateUserForm />
           <table className="w-full text-sm">
             <thead className="border-b border-border text-left text-muted-foreground">
               <tr>
@@ -74,7 +79,7 @@ export default async function SettingsPage() {
                 <tr key={u.id}>
                   <td className="px-6 py-3 font-medium">
                     <div className="flex items-center gap-2">
-                      {u.email}
+                      <EmailEdit userId={u.id} email={u.email} />
                       {u.is_super_admin && (
                         <Badge variant="secondary" className="gap-1">
                           <ShieldCheck className="h-3 w-3" />

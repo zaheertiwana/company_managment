@@ -13,7 +13,6 @@ import type {
   Department,
   Employee,
   Project,
-  Task,
 } from "@/types";
 
 import { EmployeeProfileCard } from "./employee-profile-card";
@@ -50,19 +49,15 @@ export default async function EmployeeDetailPage({ params }: { params: { id: str
     throw err;
   }
 
-  const [projects, tasks, dailyWork, attendance, departments, allEmployees] = await Promise.all([
+  const [projects, dailyWork, attendance, departments] = await Promise.all([
     serverApiFetch<Project[]>(`/api/employees/${params.id}/projects`).catch(() => [] as Project[]),
-    serverApiFetch<Task[]>(`/api/tasks?employee_id=${params.id}`).catch(() => [] as Task[]),
     serverApiFetch<DailyWorkUpdate[]>(`/api/daily-work?employee_id=${params.id}`).catch(() => [] as DailyWorkUpdate[]),
     serverApiFetch<Attendance[]>(`/api/attendance?employee_id=${params.id}`).catch(() => [] as Attendance[]),
     serverApiFetch<Department[]>("/api/departments").catch(() => [] as Department[]),
-    serverApiFetch<Employee[]>("/api/employees").catch(() => [] as Employee[]),
   ]);
 
   const department = departments.find((d) => d.id === employee.department_id);
-  const manager = allEmployees.find((e) => e.id === employee.manager_id);
-  const totalHours = dailyWork.reduce((sum, entry) => sum + entry.hours_worked, 0);
-  const completedTasks = tasks.filter((t) => t.status === "COMPLETED").length;
+  const completedProjects = projects.filter((p) => p.status === "COMPLETED").length;
   const canDelete = CAN_DELETE_ROLES.has(currentUser.role) && !employee.is_super_admin;
   const canEdit = CAN_EDIT_ROLES.has(currentUser.role);
 
@@ -95,18 +90,14 @@ export default async function EmployeeDetailPage({ params }: { params: { id: str
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4">
         <StatCard label="Projects" value={projects.length} />
-        <StatCard label="Tasks" value={tasks.length} />
-        <StatCard label="Completed Tasks" value={completedTasks} />
-        <StatCard label="Hours Logged" value={totalHours} />
+        <StatCard label="Projects Completed" value={completedProjects} />
       </div>
 
       <EmployeeProfileCard
         employee={employee}
-        manager={manager}
         departments={departments}
-        managers={allEmployees}
         canEdit={canEdit}
       />
 
@@ -120,45 +111,11 @@ export default async function EmployeeDetailPage({ params }: { params: { id: str
           ) : (
             <div className="flex flex-wrap gap-2">
               {projects.map((p) => (
-                <Badge key={p.id} variant="secondary">
+                <Badge key={p.id} variant={p.status === "COMPLETED" ? "success" : "secondary"}>
                   {p.name}
                 </Badge>
               ))}
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Tasks</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {tasks.length === 0 ? (
-            <p className="px-6 py-8 text-center text-sm text-muted-foreground">No tasks assigned.</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-left text-muted-foreground">
-                <tr>
-                  <th className="px-6 py-3 font-medium">Title</th>
-                  <th className="px-6 py-3 font-medium">Status</th>
-                  <th className="px-6 py-3 font-medium">Due</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {tasks.map((t) => (
-                  <tr key={t.id}>
-                    <td className="px-6 py-3 font-medium">{t.title}</td>
-                    <td className="px-6 py-3">
-                      <Badge variant="outline">{t.status.replace("_", " ")}</Badge>
-                    </td>
-                    <td className="px-6 py-3 text-muted-foreground">
-                      {t.due_date ? new Date(t.due_date).toLocaleDateString() : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           )}
         </CardContent>
       </Card>
@@ -178,7 +135,9 @@ export default async function EmployeeDetailPage({ params }: { params: { id: str
                     <span className="text-sm font-medium">
                       {new Date(entry.work_date).toLocaleDateString()}
                     </span>
-                    <span className="text-xs text-muted-foreground">{entry.hours_worked}h</span>
+                    {entry.hours_worked > 0 && (
+                      <span className="text-xs text-muted-foreground">{entry.hours_worked}h</span>
+                    )}
                   </div>
                   <p className="text-sm text-muted-foreground">{entry.description}</p>
                 </li>

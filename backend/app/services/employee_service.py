@@ -1,6 +1,7 @@
 import re
 import uuid
 
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -85,7 +86,13 @@ async def get_employee(db: AsyncSession, employee_id: uuid.UUID) -> Employee | N
 
 
 async def create_employee(db: AsyncSession, current_user: CurrentUser, payload: EmployeeCreate) -> Employee:
-    email = await _generate_employee_email(db, payload.full_name)
+    if payload.email is not None:
+        email = str(payload.email).strip().lower()
+        conflict = await db.execute(select(User.id).where(User.email == email))
+        if conflict.scalar_one_or_none() is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Email is already in use")
+    else:
+        email = await _generate_employee_email(db, payload.full_name)
     user = User(email=email, password_hash=hash_password(payload.password), role=payload.role)
     db.add(user)
     await db.flush()

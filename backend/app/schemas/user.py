@@ -21,6 +21,7 @@ class UserOut(BaseModel):
 
 class UserUpdate(BaseModel):
     # is_super_admin is intentionally absent — it must never be settable through the API.
+    email: EmailStr | None = None
     role: UserRole | None = None
     is_active: bool | None = None
 

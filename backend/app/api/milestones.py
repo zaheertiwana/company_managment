@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import CurrentUser, get_current_user
 from app.auth.permissions import Scope, require_permission, resolve_scope
 from app.database import get_db
-from app.models.enums import UserRole
 from app.models.project import ProjectMember
 from app.models.task import Task
 from app.models.task_assignee import TaskAssignee
@@ -48,11 +47,6 @@ async def _is_involved_in_project(db: AsyncSession, project_id: uuid.UUID, emplo
 async def _check_read_access(db: AsyncSession, current_user: CurrentUser, scope: Scope, project_id: uuid.UUID) -> None:
     if scope == Scope.ALL:
         return
-    if current_user.role == UserRole.MANAGER:
-        project = await project_service.get_project(db, project_id)
-        if project is not None and project.manager_id == current_user.employee_id:
-            return
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to view milestones for this project")
     if await _is_involved_in_project(db, project_id, current_user.employee_id):
         return
     raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to view milestones for this project")

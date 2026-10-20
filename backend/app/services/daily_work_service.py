@@ -88,7 +88,7 @@ async def create_daily_work(
         task = task_result.scalar_one_or_none()
         if task is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found")
-        if task.project_id != payload.project_id:
+        if payload.project_id is not None and task.project_id != payload.project_id:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Task does not belong to the given project")
 
     entry = DailyWorkUpdate(employee_id=employee_id, **payload.model_dump(exclude={"employee_id"}))
@@ -96,7 +96,11 @@ async def create_daily_work(
     await db.flush()
     await record_audit_log(
         db, user_id=current_user.id, action="create", entity_type="daily_work_update",
-        entity_id=entry.id, new_value={"project_id": str(entry.project_id), "hours_worked": float(entry.hours_worked)},
+        entity_id=entry.id,
+        new_value={
+            "work_date": entry.work_date.isoformat(),
+            "description": entry.description,
+        },
     )
     await db.commit()
     await db.refresh(entry)

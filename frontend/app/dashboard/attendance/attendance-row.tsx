@@ -7,6 +7,12 @@ import { Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast-provider";
+import {
+  businessDateTimeInputToIso,
+  formatBusinessDate,
+  formatBusinessTime,
+  toBusinessDateTimeInput,
+} from "@/lib/datetime";
 import type { Attendance, AttendanceStatus } from "@/types";
 
 const STATUS_VARIANT: Record<AttendanceStatus, "success" | "secondary" | "warning" | "destructive"> = {
@@ -17,38 +23,27 @@ const STATUS_VARIANT: Record<AttendanceStatus, "success" | "secondary" | "warnin
   LEAVE: "secondary",
 };
 
-function formatTime(iso: string | null) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-}
-
 function formatDuration(minutes: number | null) {
   if (minutes === null) return "—";
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-}
-
-/** ISO string -> "YYYY-MM-DDTHH:mm" in the browser's local time, for a datetime-local input. */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function AttendanceRow({
   record,
   employeeName,
   canEdit,
+  showAdminMetrics = false,
 }: {
   record: Attendance;
   employeeName: string;
   canEdit: boolean;
+  showAdminMetrics?: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
-  const [checkIn, setCheckIn] = useState(toLocalInput(record.check_in_time));
-  const [checkOut, setCheckOut] = useState(toLocalInput(record.check_out_time));
+  const [checkIn, setCheckIn] = useState(toBusinessDateTimeInput(record.check_in_time));
+  const [checkOut, setCheckOut] = useState(toBusinessDateTimeInput(record.check_out_time));
   const [recordStatus, setRecordStatus] = useState<AttendanceStatus>(record.status);
   const [notes, setNotes] = useState(record.notes ?? "");
   const [submitting, setSubmitting] = useState(false);
@@ -62,8 +57,8 @@ export function AttendanceRow({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          check_in_time: checkIn ? new Date(checkIn).toISOString() : null,
-          check_out_time: checkOut ? new Date(checkOut).toISOString() : null,
+          check_in_time: checkIn ? businessDateTimeInputToIso(checkIn) : null,
+          check_out_time: checkOut ? businessDateTimeInputToIso(checkOut) : null,
           status: recordStatus,
           notes: notes || null,
         }),
@@ -87,7 +82,7 @@ export function AttendanceRow({
     return (
       <tr>
         <td className="px-6 py-3 font-medium">{employeeName}</td>
-        <td className="px-6 py-3 text-muted-foreground">{new Date(record.work_date).toLocaleDateString()}</td>
+        <td className="px-6 py-3 text-muted-foreground">{formatBusinessDate(record.work_date)}</td>
         <td className="px-6 py-3">
           <input
             type="datetime-local"
@@ -105,6 +100,12 @@ export function AttendanceRow({
           />
         </td>
         <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.total_minutes)}</td>
+        {showAdminMetrics && (
+          <>
+            <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.late_minutes ?? null)}</td>
+            <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.skipped_minutes ?? null)}</td>
+          </>
+        )}
         <td className="px-6 py-3">
           <select
             value={recordStatus}
@@ -138,10 +139,16 @@ export function AttendanceRow({
   return (
     <tr>
       <td className="px-6 py-3 font-medium">{employeeName}</td>
-      <td className="px-6 py-3 text-muted-foreground">{new Date(record.work_date).toLocaleDateString()}</td>
-      <td className="px-6 py-3 text-muted-foreground">{formatTime(record.check_in_time)}</td>
-      <td className="px-6 py-3 text-muted-foreground">{formatTime(record.check_out_time)}</td>
+      <td className="px-6 py-3 text-muted-foreground">{formatBusinessDate(record.work_date)}</td>
+      <td className="px-6 py-3 text-muted-foreground">{formatBusinessTime(record.check_in_time)}</td>
+      <td className="px-6 py-3 text-muted-foreground">{formatBusinessTime(record.check_out_time)}</td>
       <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.total_minutes)}</td>
+      {showAdminMetrics && (
+        <>
+          <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.late_minutes ?? null)}</td>
+          <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.skipped_minutes ?? null)}</td>
+        </>
+      )}
       <td className="px-6 py-3">
         <Badge variant={STATUS_VARIANT[record.status]}>{record.status.replace("_", " ")}</Badge>
       </td>

@@ -5,12 +5,11 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, serverApiFetch } from "@/lib/server-api";
-import type { Client, CurrentUser, Document, Employee, Milestone, ProjectHistory, Service, Task } from "@/types";
+import type { Client, CurrentUser, Document, Employee, Milestone, ProjectHistory, Service } from "@/types";
 
 import { ProjectDetailsCard } from "./project-details-card";
 import { ProjectMedia } from "./project-media";
 import { ProjectMilestones } from "./project-milestones";
-import { ProjectTaskTimeline } from "./project-task-timeline";
 
 export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
   const currentUser = await serverApiFetch<CurrentUser>("/api/auth/me");
@@ -23,14 +22,13 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
     throw err;
   }
 
-  const [employees, services, documents, clients, tasks, milestones] = await Promise.all([
+  const [employees, services, documents, clients, milestones] = await Promise.all([
     serverApiFetch<Employee[]>("/api/employees"),
     serverApiFetch<Service[]>("/api/services"),
     serverApiFetch<Document[]>(`/api/documents?entity_type=project&entity_id=${params.id}`).catch(
       () => [] as Document[]
     ),
     serverApiFetch<Client[]>("/api/clients").catch(() => [] as Client[]),
-    serverApiFetch<Task[]>(`/api/tasks?project_id=${params.id}`).catch(() => [] as Task[]),
     serverApiFetch<Milestone[]>(`/api/milestones?project_id=${params.id}`).catch(() => [] as Milestone[]),
   ]);
   const employeeById = new Map(employees.map((e) => [e.id, e]));
@@ -39,9 +37,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
 
   const { project } = history;
   const canEdit =
-    currentUser.role === "ADMIN" ||
-    currentUser.role === "HR" ||
-    (currentUser.role === "MANAGER" && project.manager_id === currentUser.employee_id);
+    currentUser.role === "ADMIN" || currentUser.role === "HR" || currentUser.role === "MANAGER";
   const canDelete = canEdit;
 
   return (
@@ -59,7 +55,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         {canDelete && (
           <DeleteButton
             url={`/api/projects/${project.id}`}
-            confirmMessage={`Delete "${project.name}"? This is a soft delete — history, tasks, and daily work are preserved.`}
+            confirmMessage={`Delete "${project.name}"? This is a soft delete — history and daily work are preserved.`}
             redirectTo="/dashboard/projects"
           />
         )}
@@ -74,15 +70,14 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         canEdit={canEdit}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Team" value={history.members.length} />
-        <StatCard label="Tasks" value={history.task_count} />
-        <StatCard label="Completed Tasks" value={history.completed_task_count} />
         <StatCard label="Hours Logged" value={history.total_hours_logged} />
         <StatCard
           label="Milestones"
           value={`${milestones.filter((m) => m.status === "COMPLETED").length}/${milestones.length}`}
         />
+        <StatCard label="Progress" value={`${project.progress_percentage ?? 0}%`} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -134,15 +129,6 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
       <ProjectMedia projectId={project.id} documents={documents} />
 
       <ProjectMilestones projectId={project.id} milestones={milestones} canEdit={canEdit} />
-
-      <ProjectTaskTimeline
-        projectId={project.id}
-        tasks={tasks}
-        employees={employees}
-        employeeById={employeeById}
-        milestones={milestones}
-        canEdit={canEdit}
-      />
 
       <Card>
         <CardHeader>

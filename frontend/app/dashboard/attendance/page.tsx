@@ -1,19 +1,14 @@
 import { CheckInOutButton } from "@/components/dashboard/checkin-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatBusinessTime } from "@/lib/datetime";
 import { serverApiFetch } from "@/lib/server-api";
 import type { Attendance, CurrentUser, Employee } from "@/types";
 
 import { AttendanceRow } from "./attendance-row";
-import { MarkAttendanceForEmployee } from "./mark-attendance";
 
-// HR can view everyone's attendance but, like any other employee, can only check
-// itself in/out — only Admin can mark or correct attendance on someone else's behalf.
-const CAN_MARK_FOR_OTHERS = new Set(["ADMIN"]);
-
-function formatTime(iso: string | null) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-}
+// Admins oversee attendance (view/correct) but do not check anyone in or out.
+const CAN_CORRECT = new Set(["ADMIN"]);
+const CAN_SELF_CHECK = new Set(["HR", "MANAGER", "EMPLOYEE", "INTERN"]);
 
 function formatDuration(minutes: number | null) {
   if (minutes === null) return "—";
@@ -22,10 +17,13 @@ function formatDuration(minutes: number | null) {
 
 export default async function AttendancePage() {
   const currentUser = await serverApiFetch<CurrentUser>("/api/auth/me");
-  const canMarkForOthers = CAN_MARK_FOR_OTHERS.has(currentUser.role);
+  const canCorrect = CAN_CORRECT.has(currentUser.role);
+  const canSelfCheck = CAN_SELF_CHECK.has(currentUser.role) && !currentUser.is_super_admin;
 
   const [today, records, employees] = await Promise.all([
-    serverApiFetch<Attendance | null>("/api/attendance/today"),
+    canSelfCheck
+      ? serverApiFetch<Attendance | null>("/api/attendance/today")
+      : Promise.resolve(null),
     serverApiFetch<Attendance[]>("/api/attendance"),
     serverApiFetch<Employee[]>("/api/employees").catch(() => [] as Employee[]),
   ]);
@@ -33,11 +31,14 @@ export default async function AttendancePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Attendance</h1>
+      <div>
+        <h1 className="text-2xl font-semibold">Attendance</h1>
+        <p className="text-sm text-muted-foreground">
+          Shift 10:00 AM – 5:00 PM · Mon–Fri · no check-in after 5 PM is marked Absent · weekends excluded · Asia/Karachi
+        </p>
+      </div>
 
-      {canMarkForOthers && <MarkAttendanceForEmployee employees={employees} />}
-
-      {!currentUser.is_super_admin && (
+      {canSelfCheck && (
         <Card>
           <CardHeader>
             <CardTitle>Today</CardTitle>
@@ -46,11 +47,11 @@ export default async function AttendancePage() {
             <div className="flex gap-6 text-sm">
               <div>
                 <p className="text-muted-foreground">Check In</p>
-                <p className="text-lg font-semibold">{formatTime(today?.check_in_time ?? null)}</p>
+                <p className="text-lg font-semibold">{formatBusinessTime(today?.check_in_time ?? null)}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Check Out</p>
-                <p className="text-lg font-semibold">{formatTime(today?.check_out_time ?? null)}</p>
+                <p className="text-lg font-semibold">{formatBusinessTime(today?.check_out_time ?? null)}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Total</p>
@@ -63,6 +64,12 @@ export default async function AttendancePage() {
             />
           </CardContent>
         </Card>
+      )}
+
+      {currentUser.role === "ADMIN" && (
+        <p className="text-sm text-muted-foreground">
+          Admins cannot mark attendance. You can view history and correct records below.
+        </p>
       )}
 
       <Card>
@@ -78,6 +85,12 @@ export default async function AttendancePage() {
                 <th className="px-6 py-3 font-medium">Check In</th>
                 <th className="px-6 py-3 font-medium">Check Out</th>
                 <th className="px-6 py-3 font-medium">Total</th>
+                {canCorrect && (
+                  <>
+                    <th className="px-6 py-3 font-medium">Late by</th>
+                    <th className="px-6 py-3 font-medium">Short by</th>
+                  </>
+                )}
                 <th className="px-6 py-3 font-medium">Status</th>
                 <th className="px-6 py-3 font-medium" />
               </tr>
@@ -88,12 +101,13 @@ export default async function AttendancePage() {
                   key={rec.id}
                   record={rec}
                   employeeName={employeeById.get(rec.employee_id)?.full_name ?? rec.employee_id}
-                  canEdit={canMarkForOthers}
+                  canEdit={canCorrect}
+                  showAdminMetrics={canCorrect}
                 />
               ))}
               {records.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">
+                  <td colSpan={canCorrect ? 9 : 7} className="px-6 py-8 text-center text-muted-foreground">
                     No attendance records yet.
                   </td>
                 </tr>

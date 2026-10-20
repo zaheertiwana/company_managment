@@ -22,6 +22,8 @@ const STATUS_VARIANT: Record<MilestoneStatus, "success" | "warning" | "outline">
   COMPLETED: "success",
 };
 
+const STATUS_OPTIONS: MilestoneStatus[] = ["NOT_STARTED", "IN_PROGRESS", "COMPLETED"];
+
 const schema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
@@ -94,7 +96,7 @@ function MilestoneForm({
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3 rounded-md border border-border p-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="milestone-title">Title (e.g. "Design approved")</Label>
+          <Label htmlFor="milestone-title">Title (e.g. &quot;Design approved&quot;)</Label>
           <Input id="milestone-title" {...register("title")} />
           {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
         </div>
@@ -131,6 +133,55 @@ function MilestoneRow({ milestone, canEdit }: { milestone: Milestone; canEdit: b
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState(false);
+  const [pendingProgress, setPendingProgress] = useState(false);
+  const [progressDraft, setProgressDraft] = useState(String(milestone.progress_percentage));
+
+  const patchMilestone = async (body: Record<string, unknown>, successTitle: string) => {
+    const res = await fetch(`/api/milestones/${milestone.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      toast({
+        variant: "destructive",
+        title: "Update failed",
+        description: typeof data?.detail === "string" ? data.detail : "Failed to update milestone",
+      });
+      return false;
+    }
+    toast({ variant: "success", title: successTitle });
+    router.refresh();
+    return true;
+  };
+
+  const handleStatusChange = async (status: MilestoneStatus) => {
+    setPendingStatus(true);
+    try {
+      await patchMilestone({ status }, "Milestone status updated");
+    } finally {
+      setPendingStatus(false);
+    }
+  };
+
+  const handleProgressSave = async () => {
+    const value = Number(progressDraft);
+    if (!Number.isFinite(value) || value < 0 || value > 100) {
+      toast({ variant: "destructive", title: "Progress must be between 0 and 100" });
+      setProgressDraft(String(milestone.progress_percentage));
+      return;
+    }
+    if (value === milestone.progress_percentage) return;
+    setPendingProgress(true);
+    try {
+      const ok = await patchMilestone({ progress_percentage: Math.round(value) }, "Milestone progress updated");
+      if (!ok) setProgressDraft(String(milestone.progress_percentage));
+    } finally {
+      setPendingProgress(false);
+    }
+  };
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -159,13 +210,11 @@ function MilestoneRow({ milestone, canEdit }: { milestone: Milestone; canEdit: b
     );
   }
 
-  const pct = milestone.task_count > 0 ? Math.round((milestone.completed_task_count / milestone.task_count) * 100) : 0;
-
   return (
     <li className="flex flex-col gap-2 rounded-md border border-border p-3">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground">Step {milestone.sequence}</span>
             <span className="text-sm font-medium">{milestone.title}</span>
             <Badge variant={STATUS_VARIANT[milestone.status]}>{milestone.status.replace("_", " ")}</Badge>
@@ -183,21 +232,62 @@ function MilestoneRow({ milestone, canEdit }: { milestone: Milestone; canEdit: b
           </div>
         )}
       </div>
+
       <div className="flex items-center gap-2">
         <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted">
-          <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+          <div className="h-full bg-primary" style={{ width: `${milestone.progress_percentage}%` }} />
         </div>
-        <span className="shrink-0 text-xs text-muted-foreground">
-          {milestone.completed_task_count}/{milestone.task_count} tasks
-        </span>
+        <span className="shrink-0 text-xs text-muted-foreground">{milestone.progress_percentage}%</span>
       </div>
+
+      {canEdit && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <Label className="text-xs text-muted-foreground">Status</Label>
+            <select
+              className="flex h-9 rounded-md border border-border bg-background px-2 text-sm"
+              value={milestone.status}
+              disabled={pendingStatus}
+              onChange={(e) => handleStatusChange(e.target.value as MilestoneStatus)}
+            >
+              {STATUS_OPTIONS.map((status) => (
+                <option key={status} value={status}>
+                  {status.replace("_", " ")}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label className="text-xs text-muted-foreground">Progress %</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                className="h-9 w-20"
+                value={progressDraft}
+                disabled={pendingProgress}
+                onChange={(e) => setProgressDraft(e.target.value)}
+                onBlur={handleProgressSave}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleProgressSave();
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {milestone.due_date && (
         <p className="text-xs text-muted-foreground">Due {new Date(milestone.due_date).toLocaleDateString()}</p>
       )}
       <ConfirmDialog
         open={confirmingDelete}
         title="Delete this milestone?"
-        message="Tasks under it will be kept but unlinked from this milestone."
+        message="This removes the milestone from the project. This cannot be undone from the UI."
         confirmLabel="Delete"
         destructive
         pending={deleting}
@@ -219,8 +309,10 @@ export function ProjectMilestones({
 }) {
   const [adding, setAdding] = useState(false);
   const sorted = [...milestones].sort((a, b) => a.sequence - b.sequence);
-  const completedCount = sorted.filter((m) => m.status === "COMPLETED").length;
-  const overallPct = sorted.length > 0 ? Math.round((completedCount / sorted.length) * 100) : 0;
+  const overallPct =
+    sorted.length > 0
+      ? Math.round(sorted.reduce((sum, m) => sum + m.progress_percentage, 0) / sorted.length)
+      : 0;
 
   return (
     <Card>
@@ -238,9 +330,7 @@ export function ProjectMilestones({
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
               <div className="h-full bg-primary" style={{ width: `${overallPct}%` }} />
             </div>
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {completedCount}/{sorted.length} complete
-            </span>
+            <span className="shrink-0 text-xs text-muted-foreground">{overallPct}% project progress</span>
           </div>
         )}
       </CardHeader>
@@ -248,13 +338,17 @@ export function ProjectMilestones({
         {adding && <MilestoneForm projectId={projectId} onDone={() => setAdding(false)} />}
         {sorted.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No milestones yet. Break the project into checkpoints — each step must be completed before the
-            next one can start.
+            No milestones yet. Break the project into checkpoints — mark each as In Progress or Completed
+            to track project progress.
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
             {sorted.map((m) => (
-              <MilestoneRow key={m.id} milestone={m} canEdit={canEdit} />
+              <MilestoneRow
+                key={`${m.id}-${m.status}-${m.progress_percentage}`}
+                milestone={m}
+                canEdit={canEdit}
+              />
             ))}
           </ul>
         )}

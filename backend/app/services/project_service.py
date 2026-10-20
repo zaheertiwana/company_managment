@@ -7,9 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import CurrentUser
 from app.auth.permissions import Scope
 from app.models.daily_work import DailyWorkUpdate
-from app.models.enums import TaskStatus
 from app.models.project import Project, ProjectMember, ProjectService
-from app.models.task import Task
 from app.models.timeline import ProjectTimeline
 from app.schemas.project import ProjectCreate, ProjectMemberCreate, ProjectUpdate
 from app.services.audit import record_audit_log
@@ -199,16 +197,6 @@ async def get_project_history(db: AsyncSession, project: Project) -> dict:
     )
     service_ids = list(service_ids_result.scalars().all())
 
-    task_counts = await db.execute(
-        select(Task.status, func.count(Task.id))
-        .where(Task.project_id == project.id, Task.deleted_at.is_(None))
-        .group_by(Task.status)
-    )
-    counts = {status: count for status, count in task_counts.all()}
-    task_count = sum(counts.values())
-    completed = counts.get(TaskStatus.COMPLETED, 0)
-    cancelled = counts.get(TaskStatus.CANCELLED, 0)
-
     hours_result = await db.execute(
         select(func.coalesce(func.sum(DailyWorkUpdate.hours_worked), 0)).where(
             DailyWorkUpdate.project_id == project.id
@@ -218,13 +206,14 @@ async def get_project_history(db: AsyncSession, project: Project) -> dict:
 
     timeline = await get_timeline(db, project.id)
 
+    from app.services.milestone_service import project_progress_percentage
+
+    project.progress_percentage = await project_progress_percentage(db, project.id)  # type: ignore[attr-defined]
+
     return {
         "project": project,
         "members": members,
         "service_ids": service_ids,
-        "task_count": task_count,
-        "completed_task_count": completed,
-        "cancelled_task_count": cancelled,
         "total_hours_logged": total_hours,
         "timeline": timeline,
     }

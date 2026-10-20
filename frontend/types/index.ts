@@ -85,6 +85,8 @@ export interface Project {
   requirements: string | null;
   notes: string | null;
   is_public: boolean;
+  /** Average of milestone progress percentages (0 when there are no milestones). */
+  progress_percentage: number;
   created_at: string;
   updated_at: string;
 }
@@ -109,9 +111,6 @@ export interface ProjectHistory {
   project: Project;
   members: ProjectMember[];
   service_ids: string[];
-  task_count: number;
-  completed_task_count: number;
-  cancelled_task_count: number;
   total_hours_logged: number;
   timeline: ProjectTimelineEvent[];
 }
@@ -125,6 +124,10 @@ export interface Attendance {
   check_in_time: string | null;
   check_out_time: string | null;
   total_minutes: number | null;
+  /** Minutes after 10:00 when late (after 10:30); null when on time or no check-in. */
+  late_minutes: number | null;
+  /** Minutes short of the 7-hour shift; null when complete or not checked out. */
+  skipped_minutes: number | null;
   status: AttendanceStatus;
   notes: string | null;
 }
@@ -134,7 +137,7 @@ export type DailyWorkStatus = "IN_PROGRESS" | "COMPLETED" | "BLOCKED";
 export interface DailyWorkUpdate {
   id: string;
   employee_id: string;
-  project_id: string;
+  project_id: string | null;
   task_id: string | null;
   work_date: string;
   description: string;
@@ -194,9 +197,6 @@ export interface CompanyReport {
   upcoming_projects: number;
   total_clients: number;
   total_services: number;
-  total_tasks: number;
-  completed_tasks: number;
-  pending_tasks: number;
   present_today: number;
 }
 
@@ -204,9 +204,6 @@ export interface EmployeeReport {
   employee_id: string;
   full_name: string;
   project_count: number;
-  task_count: number;
-  completed_task_count: number;
-  pending_task_count: number;
   total_hours_logged: number;
   attendance_present: number;
   attendance_late: number;
@@ -338,8 +335,7 @@ export interface Milestone {
   due_date: string | null;
   created_by: string;
   status: MilestoneStatus;
-  task_count: number;
-  completed_task_count: number;
+  progress_percentage: number;
   created_at: string;
   updated_at: string;
 }

@@ -177,3 +177,38 @@ async def test_employee_cannot_access_user_crud(client, make_user_employee, logi
 
     assert list_res.status_code == 403
     assert delete_res.status_code == 403
+
+
+async def test_admin_can_change_user_email(client, make_user_employee, login):
+    await make_user_employee("admin@t.dev", UserRole.ADMIN, employee_code="A1", is_super_admin=True)
+    worker, _ = await make_user_employee("worker@t.dev", UserRole.EMPLOYEE, employee_code="W1")
+    token = await login("admin@t.dev")
+
+    res = await client.put(
+        f"/api/users/{worker.id}",
+        headers=auth_header(token),
+        json={"email": "renamed@t.dev"},
+    )
+
+    assert res.status_code == 200, res.text
+    assert res.json()["email"] == "renamed@t.dev"
+
+    login_res = await client.post(
+        "/api/auth/login", json={"email": "renamed@t.dev", "password": "Secret123!"}
+    )
+    assert login_res.status_code == 200
+
+
+async def test_admin_cannot_reuse_existing_email(client, make_user_employee, login):
+    await make_user_employee("admin@t.dev", UserRole.ADMIN, employee_code="A1", is_super_admin=True)
+    worker, _ = await make_user_employee("worker@t.dev", UserRole.EMPLOYEE, employee_code="W1")
+    await make_user_employee("other@t.dev", UserRole.EMPLOYEE, employee_code="W2")
+    token = await login("admin@t.dev")
+
+    res = await client.put(
+        f"/api/users/{worker.id}",
+        headers=auth_header(token),
+        json={"email": "other@t.dev"},
+    )
+
+    assert res.status_code == 409
