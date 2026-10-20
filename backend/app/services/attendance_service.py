@@ -31,8 +31,9 @@ HALF_DAY_LATE_THRESHOLD_MINUTES = 180
 MIN_FULL_DAY_MINUTES = 5 * 60
 # Monday=0 … Friday=4. Weekends are not attendance days.
 WORKING_WEEKDAYS = frozenset({0, 1, 2, 3, 4})
-# How far back to backfill missing absences when the job runs.
-ABSENCE_LOOKBACK_DAYS = 14
+# Only auto-mark the latest eligible working day. A long lookback used to
+# recreate absences after intentional deletes (e.g. wiping old history).
+ABSENCE_LOOKBACK_DAYS = 0
 BUSINESS_TZ = ZoneInfo(settings.business_timezone)
 
 
@@ -261,12 +262,13 @@ async def list_attendance(
 async def ensure_weekday_absences(db: AsyncSession, *, lookback_days: int = ABSENCE_LOOKBACK_DAYS) -> int:
     """Create ABSENT rows for active staff who never checked in on Mon–Fri.
 
+    By default only the latest eligible working day is filled (after shift end).
     Skips weekends, admins, inactive/deleted staff, people on approved leave, and
     any date that already has an attendance row. Returns how many rows were added.
     """
     local_now = datetime.now(timezone.utc).astimezone(BUSINESS_TZ)
     end = latest_absence_eligible_date(local_now)
-    start = end - timedelta(days=lookback_days)
+    start = end - timedelta(days=max(lookback_days, 0))
     working_days = list(iter_working_days(start, end))
     if not working_days:
         return 0
