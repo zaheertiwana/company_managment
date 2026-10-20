@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -11,11 +11,9 @@ from app.models.attendance import Attendance
 from app.models.client import Client
 from app.models.daily_work import DailyWorkUpdate
 from app.models.employee import Employee
-from app.models.enums import AttendanceStatus, EmploymentStatus, ProjectStatus, TaskStatus
+from app.models.enums import AttendanceStatus, EmploymentStatus, ProjectStatus
 from app.models.project import Project, ProjectMember
 from app.models.service import Service
-from app.models.task import Task
-from app.models.task_assignee import TaskAssignee
 
 BUSINESS_TZ = ZoneInfo(settings.business_timezone)
 
@@ -45,16 +43,6 @@ async def get_company_report(db: AsyncSession) -> dict:
     )
     total_clients = await count(select(Client.id).where(Client.deleted_at.is_(None)))
     total_services = await count(select(Service.id))
-    total_tasks = await count(select(Task.id).where(Task.deleted_at.is_(None)))
-    completed_tasks = await count(
-        select(Task.id).where(Task.deleted_at.is_(None), Task.status == TaskStatus.COMPLETED)
-    )
-    pending_tasks = await count(
-        select(Task.id).where(
-            Task.deleted_at.is_(None),
-            Task.status.in_([TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.REVIEW, TaskStatus.BLOCKED]),
-        )
-    )
     present_today = await count(
         select(Attendance.id).where(
             Attendance.work_date == today_local,
@@ -71,9 +59,6 @@ async def get_company_report(db: AsyncSession) -> dict:
         "upcoming_projects": upcoming_projects,
         "total_clients": total_clients,
         "total_services": total_services,
-        "total_tasks": total_tasks,
-        "completed_tasks": completed_tasks,
-        "pending_tasks": pending_tasks,
         "present_today": present_today,
     }
 
@@ -93,24 +78,6 @@ async def get_employee_report(db: AsyncSession, employee_id: uuid.UUID) -> dict:
     )
     project_count = project_count_result.scalar_one()
 
-    task_counts_result = await db.execute(
-        select(Task.status, func.count(Task.id))
-        .where(
-            or_(
-                Task.assigned_to == employee_id,
-                exists().where(
-                    and_(TaskAssignee.task_id == Task.id, TaskAssignee.employee_id == employee_id)
-                ),
-            ),
-            Task.deleted_at.is_(None),
-        )
-        .group_by(Task.status)
-    )
-    task_counts = dict(task_counts_result.all())
-    task_count = sum(task_counts.values())
-    completed_task_count = task_counts.get(TaskStatus.COMPLETED, 0)
-    pending_task_count = task_count - completed_task_count - task_counts.get(TaskStatus.CANCELLED, 0)
-
     hours_result = await db.execute(
         select(func.coalesce(func.sum(DailyWorkUpdate.hours_worked), 0)).where(
             DailyWorkUpdate.employee_id == employee_id
@@ -129,9 +96,6 @@ async def get_employee_report(db: AsyncSession, employee_id: uuid.UUID) -> dict:
         "employee_id": employee.id,
         "full_name": employee.full_name,
         "project_count": project_count,
-        "task_count": task_count,
-        "completed_task_count": completed_task_count,
-        "pending_task_count": max(pending_task_count, 0),
         "total_hours_logged": total_hours,
         "attendance_present": attendance_counts.get(AttendanceStatus.PRESENT, 0),
         "attendance_late": attendance_counts.get(AttendanceStatus.LATE, 0),

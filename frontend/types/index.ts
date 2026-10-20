@@ -111,9 +111,6 @@ export interface ProjectHistory {
   project: Project;
   members: ProjectMember[];
   service_ids: string[];
-  task_count: number;
-  completed_task_count: number;
-  cancelled_task_count: number;
   total_hours_logged: number;
   timeline: ProjectTimelineEvent[];
 }
@@ -200,9 +197,6 @@ export interface CompanyReport {
   upcoming_projects: number;
   total_clients: number;
   total_services: number;
-  total_tasks: number;
-  completed_tasks: number;
-  pending_tasks: number;
   present_today: number;
 }
 
@@ -210,9 +204,6 @@ export interface EmployeeReport {
   employee_id: string;
   full_name: string;
   project_count: number;
-  task_count: number;
-  completed_task_count: number;
-  pending_task_count: number;
   total_hours_logged: number;
   attendance_present: number;
   attendance_late: number;
@@ -345,8 +336,6 @@ export interface Milestone {
   created_by: string;
   status: MilestoneStatus;
   progress_percentage: number;
-  task_count: number;
-  completed_task_count: number;
   created_at: string;
   updated_at: string;
 }

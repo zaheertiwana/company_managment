@@ -6,33 +6,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CurrentUser
-from app.models.enums import MilestoneStatus, TaskStatus
+from app.models.enums import MilestoneStatus
 from app.models.milestone import Milestone
 from app.models.task import Task
 from app.schemas.milestone import MilestoneCreate, MilestoneUpdate
 from app.services.audit import record_audit_log
 from app.utils.serialization import jsonable_dict
-
-
-async def _task_stats(db: AsyncSession, milestone_ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[int, int]]:
-    """milestone_id -> (total, completed) over its non-deleted tasks."""
-    if not milestone_ids:
-        return {}
-    result = await db.execute(
-        select(Task.milestone_id, Task.status, func.count(Task.id))
-        .where(Task.milestone_id.in_(milestone_ids), Task.deleted_at.is_(None))
-        .group_by(Task.milestone_id, Task.status)
-    )
-    by_milestone: dict[uuid.UUID, dict[TaskStatus, int]] = {}
-    for milestone_id, task_status, count in result.all():
-        by_milestone.setdefault(milestone_id, {})[task_status] = count
-
-    stats: dict[uuid.UUID, tuple[int, int]] = {}
-    for milestone_id, by_status in by_milestone.items():
-        total = sum(by_status.values())
-        completed = by_status.get(TaskStatus.COMPLETED, 0)
-        stats[milestone_id] = (total, completed)
-    return stats
 
 
 def _progress_for_status(milestone_status: MilestoneStatus) -> int:
@@ -51,33 +30,20 @@ def _status_for_progress(progress_percentage: int) -> MilestoneStatus:
     return MilestoneStatus.IN_PROGRESS
 
 
-def _apply_task_counts(milestone: Milestone, stats: dict[uuid.UUID, tuple[int, int]]) -> Milestone:
-    total, completed = stats.get(milestone.id, (0, 0))
-    milestone.task_count = total  # type: ignore[attr-defined]
-    milestone.completed_task_count = completed  # type: ignore[attr-defined]
-    return milestone
-
-
 async def list_milestones(db: AsyncSession, project_id: uuid.UUID) -> list[Milestone]:
     result = await db.execute(
         select(Milestone)
         .where(Milestone.project_id == project_id, Milestone.deleted_at.is_(None))
         .order_by(Milestone.sequence)
     )
-    milestones = list(result.scalars().all())
-    stats = await _task_stats(db, [m.id for m in milestones])
-    return [_apply_task_counts(m, stats) for m in milestones]
+    return list(result.scalars().all())
 
 
 async def get_milestone(db: AsyncSession, milestone_id: uuid.UUID) -> Milestone | None:
     result = await db.execute(
         select(Milestone).where(Milestone.id == milestone_id, Milestone.deleted_at.is_(None))
     )
-    milestone = result.scalar_one_or_none()
-    if milestone is None:
-        return None
-    stats = await _task_stats(db, [milestone.id])
-    return _apply_task_counts(milestone, stats)
+    return result.scalar_one_or_none()
 
 
 async def project_progress_percentage(db: AsyncSession, project_id: uuid.UUID) -> int:
@@ -143,7 +109,7 @@ async def create_milestone(db: AsyncSession, current_user: CurrentUser, payload:
     )
     await db.commit()
     await db.refresh(milestone)
-    return _apply_task_counts(milestone, {})
+    return milestone
 
 
 async def update_milestone(
@@ -172,8 +138,7 @@ async def update_milestone(
     )
     await db.commit()
     await db.refresh(milestone)
-    stats = await _task_stats(db, [milestone.id])
-    return _apply_task_counts(milestone, stats)
+    return milestone
 
 
 async def delete_milestone(db: AsyncSession, current_user: CurrentUser, milestone: Milestone) -> None:

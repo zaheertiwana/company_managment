@@ -36,8 +36,6 @@ class MilestoneOut(BaseModel):
     created_by: uuid.UUID
     status: MilestoneStatus
     progress_percentage: int
-    task_count: int
-    completed_task_count: int
     created_at: datetime
     updated_at: datetime
 

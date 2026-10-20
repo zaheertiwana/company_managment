@@ -46,9 +46,6 @@ export default async function ReportsPage() {
               <StatCard label="Upcoming Projects" value={companyReport.upcoming_projects} />
               <StatCard label="Clients" value={companyReport.total_clients} />
               <StatCard label="Services" value={companyReport.total_services} />
-              <StatCard label="Total Tasks" value={companyReport.total_tasks} />
-              <StatCard label="Completed Tasks" value={companyReport.completed_tasks} />
-              <StatCard label="Pending Tasks" value={companyReport.pending_tasks} />
             </div>
           </CardContent>
         </Card>
@@ -60,11 +57,8 @@ export default async function ReportsPage() {
             <CardTitle>My Activity — {myReport.full_name}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               <StatCard label="Projects" value={myReport.project_count} />
-              <StatCard label="Tasks" value={myReport.task_count} />
-              <StatCard label="Completed Tasks" value={myReport.completed_task_count} />
-              <StatCard label="Pending Tasks" value={myReport.pending_task_count} />
               <StatCard label="Hours Logged" value={myReport.total_hours_logged} />
               <StatCard label="Present Days" value={myReport.attendance_present} />
             </div>

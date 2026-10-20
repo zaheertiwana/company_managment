@@ -53,7 +53,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         {canDelete && (
           <DeleteButton
             url={`/api/projects/${project.id}`}
-            confirmMessage={`Delete "${project.name}"? This is a soft delete — history, tasks, and daily work are preserved.`}
+            confirmMessage={`Delete "${project.name}"? This is a soft delete — history and daily work are preserved.`}
             redirectTo="/dashboard/projects"
           />
         )}
@@ -68,10 +68,8 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         canEdit={canEdit}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Team" value={history.members.length} />
-        <StatCard label="Tasks" value={history.task_count} />
-        <StatCard label="Completed Tasks" value={history.completed_task_count} />
         <StatCard label="Hours Logged" value={history.total_hours_logged} />
         <StatCard
           label="Milestones"

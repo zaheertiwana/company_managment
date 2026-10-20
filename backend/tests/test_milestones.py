@@ -28,7 +28,7 @@ async def test_admin_can_create_milestones_with_auto_sequence(client, make_user_
     assert first.json()["sequence"] == 1
     assert second.json()["sequence"] == 2
     assert first.json()["status"] == "NOT_STARTED"
-    assert first.json()["task_count"] == 0
+    assert "task_count" not in first.json()
 
 
 async def test_admin_can_set_milestone_status_and_progress(client, make_user_employee, login):

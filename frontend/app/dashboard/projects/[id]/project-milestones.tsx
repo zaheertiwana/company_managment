@@ -281,18 +281,13 @@ function MilestoneRow({ milestone, canEdit }: { milestone: Milestone; canEdit: b
         </div>
       )}
 
-      {milestone.task_count > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Tasks {milestone.completed_task_count}/{milestone.task_count}
-        </p>
-      )}
       {milestone.due_date && (
         <p className="text-xs text-muted-foreground">Due {new Date(milestone.due_date).toLocaleDateString()}</p>
       )}
       <ConfirmDialog
         open={confirmingDelete}
         title="Delete this milestone?"
-        message="Tasks under it will be kept but unlinked from this milestone."
+        message="This removes the milestone from the project. This cannot be undone from the UI."
         confirmLabel="Delete"
         destructive
         pending={deleting}

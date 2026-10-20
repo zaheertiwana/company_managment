@@ -79,28 +79,12 @@ async def test_project_history_reflects_members_and_tasks(client, make_user_empl
     )
     assert member_res.status_code == 201
 
-    task_res = await client.post(
-        "/api/tasks",
-        headers=auth_header(token),
-        json={"project_id": project_id, "title": "Do the thing", "assignee_ids": [str(worker.id)]},
-    )
-    assert task_res.status_code == 201
-    task_id = task_res.json()["id"]
-
-    await client.put(
-        f"/api/tasks/{task_id}",
-        headers=auth_header(token),
-        json={"status": "COMPLETED"},
-    )
-
     history_res = await client.get(f"/api/projects/{project_id}/history", headers=auth_header(token))
     history = history_res.json()
 
-    assert history["task_count"] == 1
-    assert history["completed_task_count"] == 1
+    assert "task_count" not in history
     assert len(history["members"]) == 1
     assert history["members"][0]["employee_id"] == str(worker.id)
-    # timeline should record creation, member add, and (implicitly via task update elsewhere) at least these two
     event_types = {e["event_type"] for e in history["timeline"]}
     assert "created" in event_types
     assert "member_added" in event_types
