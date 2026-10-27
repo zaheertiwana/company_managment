@@ -210,6 +210,21 @@ export interface EmployeeReport {
   attendance_half_day: number;
 }
 
+export interface MonthlyAttendanceRow {
+  employee_id: string;
+  employee_code: string;
+  full_name: string;
+  presents: number;
+  absents: number;
+  short_by_minutes: number;
+}
+
+export interface MonthlyAttendanceReport {
+  year: number;
+  month: number;
+  rows: MonthlyAttendanceRow[];
+}
+
 export interface AuditLogEntry {
   id: string;
   user_id: string | null;

@@ -1,8 +1,11 @@
+import calendar
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from io import BytesIO
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
+from openpyxl import Workbook
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,8 +16,13 @@ from app.models.employee import Employee
 from app.models.enums import AttendanceStatus, EmploymentStatus, ProjectStatus
 from app.models.project import Project, ProjectMember
 from app.models.service import Service
+from app.services.attendance_service import skipped_minutes_for_shift
 
 BUSINESS_TZ = ZoneInfo(settings.business_timezone)
+
+PRESENT_STATUSES = frozenset(
+    {AttendanceStatus.PRESENT, AttendanceStatus.LATE, AttendanceStatus.HALF_DAY}
+)
 
 
 async def get_company_report(db: AsyncSession) -> dict:
@@ -103,3 +111,100 @@ async def get_employee_report(db: AsyncSession, employee_id: uuid.UUID) -> dict:
         "attendance_absent": attendance_counts.get(AttendanceStatus.ABSENT, 0),
         "attendance_half_day": attendance_counts.get(AttendanceStatus.HALF_DAY, 0),
     }
+
+
+def _month_date_range(year: int, month: int) -> tuple[date, date]:
+    if month < 1 or month > 12:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Month must be between 1 and 12")
+    if year < 2000 or year > 2100:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Year is out of range")
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, 1), date(year, month, last_day)
+
+
+def format_short_by_minutes(minutes: int) -> str:
+    hours, mins = divmod(max(0, minutes), 60)
+    return f"{hours}h {mins}m"
+
+
+async def get_monthly_attendance_report(
+    db: AsyncSession,
+    year: int,
+    month: int,
+    employee_id: uuid.UUID | None = None,
+) -> dict:
+    date_from, date_to = _month_date_range(year, month)
+
+    emp_query = select(Employee).where(Employee.deleted_at.is_(None))
+    if employee_id is not None:
+        emp_query = emp_query.where(Employee.id == employee_id)
+    else:
+        emp_query = emp_query.where(Employee.employment_status == EmploymentStatus.ACTIVE)
+    emp_query = emp_query.order_by(Employee.full_name)
+    employees = list((await db.execute(emp_query)).scalars().all())
+    if employee_id is not None and not employees:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Employee not found")
+
+    employee_ids = [e.id for e in employees]
+    if not employee_ids:
+        return {"year": year, "month": month, "rows": []}
+
+    att_result = await db.execute(
+        select(Attendance).where(
+            Attendance.employee_id.in_(employee_ids),
+            Attendance.work_date >= date_from,
+            Attendance.work_date <= date_to,
+        )
+    )
+    records = list(att_result.scalars().all())
+
+    by_employee: dict[uuid.UUID, list[Attendance]] = {eid: [] for eid in employee_ids}
+    for row in records:
+        by_employee.setdefault(row.employee_id, []).append(row)
+
+    rows = []
+    for emp in employees:
+        presents = 0
+        absents = 0
+        short_by_minutes = 0
+        for rec in by_employee.get(emp.id, []):
+            if rec.status in PRESENT_STATUSES:
+                presents += 1
+            elif rec.status == AttendanceStatus.ABSENT:
+                absents += 1
+            short = skipped_minutes_for_shift(rec.total_minutes)
+            if short:
+                short_by_minutes += short
+        rows.append(
+            {
+                "employee_id": emp.id,
+                "employee_code": emp.employee_code,
+                "full_name": emp.full_name,
+                "presents": presents,
+                "absents": absents,
+                "short_by_minutes": short_by_minutes,
+            }
+        )
+
+    return {"year": year, "month": month, "rows": rows}
+
+
+def build_monthly_attendance_excel(report: dict) -> bytes:
+    wb = Workbook()
+    ws = wb.active
+    month_label = f"{report['year']}-{report['month']:02d}"
+    ws.title = f"Attendance {month_label}"[:31]
+    ws.append(["Employee Code", "Employee Name", "Presents", "Absents", "Short By"])
+    for row in report["rows"]:
+        ws.append(
+            [
+                row["employee_code"],
+                row["full_name"],
+                row["presents"],
+                row["absents"],
+                format_short_by_minutes(row["short_by_minutes"]),
+            ]
+        )
+    buffer = BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()

@@ -24,3 +24,18 @@ class EmployeeReportOut(BaseModel):
     attendance_late: int
     attendance_absent: int
     attendance_half_day: int
+
+
+class MonthlyAttendanceRowOut(BaseModel):
+    employee_id: uuid.UUID
+    employee_code: str
+    full_name: str
+    presents: int
+    absents: int
+    short_by_minutes: int
+
+
+class MonthlyAttendanceReportOut(BaseModel):
+    year: int
+    month: int
+    rows: list[MonthlyAttendanceRowOut]

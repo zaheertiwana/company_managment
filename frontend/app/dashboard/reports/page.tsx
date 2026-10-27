@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { serverApiFetch } from "@/lib/server-api";
-import type { CompanyReport, CurrentUser, EmployeeReport } from "@/types";
+import type { CompanyReport, CurrentUser, Employee, EmployeeReport } from "@/types";
+
+import { MonthlyAttendanceReportPanel } from "./monthly-attendance-report";
 
 function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
@@ -18,13 +20,16 @@ export default async function ReportsPage() {
   const canSeeCompanyReport = currentUser.role === "ADMIN" || currentUser.role === "HR";
   const showMyActivity = currentUser.role !== "ADMIN" && Boolean(currentUser.employee_id);
 
-  const [companyReport, myReport] = await Promise.all([
+  const [companyReport, myReport, employees] = await Promise.all([
     canSeeCompanyReport
       ? serverApiFetch<CompanyReport>("/api/reports/company").catch(() => null)
       : Promise.resolve(null),
     showMyActivity
       ? serverApiFetch<EmployeeReport>(`/api/reports/employee/${currentUser.employee_id}`).catch(() => null)
       : Promise.resolve(null),
+    canSeeCompanyReport
+      ? serverApiFetch<Employee[]>("/api/employees").catch(() => [] as Employee[])
+      : Promise.resolve([] as Employee[]),
   ]);
 
   return (
@@ -50,6 +55,8 @@ export default async function ReportsPage() {
           </CardContent>
         </Card>
       )}
+
+      {canSeeCompanyReport && <MonthlyAttendanceReportPanel employees={employees} />}
 
       {myReport && (
         <Card>
