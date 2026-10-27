@@ -18,14 +18,14 @@ from app.schemas.attendance import AttendanceUpdate
 from app.services.audit import record_audit_log
 from app.utils.serialization import jsonable_dict
 
-# Office shift is 10:00–17:00 local time (7 hours). 10:30 is still on time; late
-# starts at 10:31. Arriving 3+ hours late marks the day HALF_DAY outright.
+# Office shift is 10:00–17:00 local time (7 hours). 11:00 is still on time; late
+# starts at 11:01. Arriving 3+ hours late marks the day HALF_DAY outright.
 WORK_START_TIME = time(10, 0)
 WORK_END_TIME = time(17, 0)
 SHIFT_MINUTES = (WORK_END_TIME.hour * 60 + WORK_END_TIME.minute) - (
     WORK_START_TIME.hour * 60 + WORK_START_TIME.minute
 )
-LATE_THRESHOLD_MINUTES = 30
+LATE_THRESHOLD_MINUTES = 60
 HALF_DAY_LATE_THRESHOLD_MINUTES = 180
 # Check-in to check-out must cover at least this many minutes for a full day.
 MIN_FULL_DAY_MINUTES = 5 * 60
@@ -83,11 +83,22 @@ def minutes_late_for_checkin(check_in: datetime | None) -> int | None:
     return max(0, int((local - _work_start_for(local)).total_seconds() // 60))
 
 
+def late_by_minutes_for_checkin(check_in: datetime | None) -> int | None:
+    """Minutes after the late grace deadline (11:00). Null when on time or no check-in.
+
+    Example: check-in at 11:15 → 15 (not 75 from 10:00).
+    """
+    minutes_after_start = minutes_late_for_checkin(check_in)
+    if minutes_after_start is None or minutes_after_start <= LATE_THRESHOLD_MINUTES:
+        return None
+    return minutes_after_start - LATE_THRESHOLD_MINUTES
+
+
 def _initial_status_for_checkin(local_check_in: datetime) -> AttendanceStatus:
     minutes_late = max(0, int((local_check_in - _work_start_for(local_check_in)).total_seconds() // 60))
     if minutes_late >= HALF_DAY_LATE_THRESHOLD_MINUTES:
         return AttendanceStatus.HALF_DAY
-    # Strictly after the grace minute: 10:30 stays Present, 10:31 is Late.
+    # Strictly after the grace minute: 11:00 stays Present, 11:01 is Late.
     if minutes_late > LATE_THRESHOLD_MINUTES:
         return AttendanceStatus.LATE
     return AttendanceStatus.PRESENT
@@ -108,7 +119,7 @@ def skipped_minutes_for_shift(total_minutes: int | None) -> int | None:
 def status_after_checkout(checkin_status: AttendanceStatus, total_minutes: int) -> AttendanceStatus:
     """Checkout after 5 PM is fine — hours are duration-based, not clock-end based.
 
-    Late arrivals (after 10:30) keep LATE even when they make up the day later
+    Late arrivals (after 11:00) keep LATE even when they make up the day later
     (e.g. 11:00–18:00). Under-min hours mark HALF_DAY only when the day was not LATE.
     """
     if checkin_status in (AttendanceStatus.LATE, AttendanceStatus.HALF_DAY):

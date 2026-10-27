@@ -123,7 +123,7 @@ export interface Attendance {
   check_in_time: string | null;
   check_out_time: string | null;
   total_minutes: number | null;
-  /** Minutes after 10:00 when late (after 10:30); null when on time or no check-in. */
+  /** Minutes after 11:00 when late; null when on time (≤11:00) or no check-in. */
   late_minutes: number | null;
   /** Minutes short of the 7-hour shift; null when complete or not checked out. */
   skipped_minutes: number | null;

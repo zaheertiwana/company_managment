@@ -11,6 +11,7 @@ from app.services.attendance_service import (
     _worked_full_day,
     is_working_day,
     latest_absence_eligible_date,
+    late_by_minutes_for_checkin,
     minutes_late_for_checkin,
     skipped_minutes_for_shift,
     status_after_checkout,
@@ -29,11 +30,12 @@ def _at(hour: int, minute: int) -> datetime:
 def test_checkin_on_time_is_present():
     assert _initial_status_for_checkin(_at(10, 0)) == AttendanceStatus.PRESENT
     assert _initial_status_for_checkin(_at(10, 30)) == AttendanceStatus.PRESENT
+    assert _initial_status_for_checkin(_at(11, 0)) == AttendanceStatus.PRESENT
     assert _initial_status_for_checkin(_at(9, 45)) == AttendanceStatus.PRESENT
 
 
-def test_checkin_after_10_30_is_late():
-    assert _initial_status_for_checkin(_at(10, 31)) == AttendanceStatus.LATE
+def test_checkin_after_11_00_is_late():
+    assert _initial_status_for_checkin(_at(11, 1)) == AttendanceStatus.LATE
     assert _initial_status_for_checkin(_at(12, 0)) == AttendanceStatus.LATE
     assert _initial_status_for_checkin(_at(12, 59)) == AttendanceStatus.LATE
 
@@ -48,6 +50,14 @@ def test_minutes_late_for_checkin():
     assert minutes_late_for_checkin(_at(10, 0)) == 0
     assert minutes_late_for_checkin(_at(10, 30)) == 30
     assert minutes_late_for_checkin(_at(11, 15)) == 75
+
+
+def test_late_by_is_measured_from_eleven():
+    assert late_by_minutes_for_checkin(None) is None
+    assert late_by_minutes_for_checkin(_at(10, 0)) is None
+    assert late_by_minutes_for_checkin(_at(11, 0)) is None
+    assert late_by_minutes_for_checkin(_at(11, 15)) == 15
+    assert late_by_minutes_for_checkin(_at(12, 0)) == 60
 
 
 def test_full_day_requires_at_least_five_hours():

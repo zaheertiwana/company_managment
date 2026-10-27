@@ -30,14 +30,11 @@ class AttendanceOut(BaseModel):
     @computed_field
     @property
     def late_minutes(self) -> int | None:
-        """Minutes after 10:00. Null when on time (≤10:30) or no check-in."""
+        """Minutes after the 11:00 grace deadline. Null when on time or no check-in."""
         # Lazy import avoids a circular dependency with attendance_service.
-        from app.services.attendance_service import LATE_THRESHOLD_MINUTES, minutes_late_for_checkin
+        from app.services.attendance_service import late_by_minutes_for_checkin
 
-        minutes = minutes_late_for_checkin(self.check_in_time)
-        if minutes is None or minutes <= LATE_THRESHOLD_MINUTES:
-            return None
-        return minutes
+        return late_by_minutes_for_checkin(self.check_in_time)
 
     @computed_field
     @property
