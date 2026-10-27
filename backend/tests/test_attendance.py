@@ -42,16 +42,18 @@ async def test_check_out_before_check_in_rejected(client, make_user_employee, lo
 
 
 async def test_employee_cannot_see_others_attendance(client, make_user_employee, login):
-    await make_user_employee("workera@t.dev", UserRole.EMPLOYEE, employee_code="WA")
+    _, worker_a_employee = await make_user_employee("workera@t.dev", UserRole.EMPLOYEE, employee_code="WA")
     await make_user_employee("workerb@t.dev", UserRole.EMPLOYEE, employee_code="WB")
     token_a = await login("workera@t.dev")
     token_b = await login("workerb@t.dev")
 
     await client.post("/api/attendance/check-in", headers=auth_header(token_a))
 
+    # B's own list may include an auto-marked-absent row for B once the weekday
+    # absence job has run, but must never include A's record.
     b_view = await client.get("/api/attendance", headers=auth_header(token_b))
     assert b_view.status_code == 200
-    assert b_view.json() == []
+    assert all(r["employee_id"] != str(worker_a_employee.id) for r in b_view.json())
 
 
 async def test_hr_can_check_in_self_but_not_others(client, make_user_employee, login):
@@ -68,11 +70,14 @@ async def test_hr_can_check_in_self_but_not_others(client, make_user_employee, l
     # Silently forced onto HR's own record (already checked in) rather than acting on worker.
     assert for_other.status_code == 409
 
+    # The worker may have an auto-marked-absent row for today once the weekday
+    # absence job has run, but HR's attempt must not have actually checked them in.
     worker_today = await client.get(
         f"/api/attendance/today?employee_id={worker_employee.id}", headers=auth_header(hr_token)
     )
     assert worker_today.status_code == 200
-    assert worker_today.json() is None
+    today_record = worker_today.json()
+    assert today_record is None or today_record["check_in_time"] is None
 
 
 async def test_hr_can_view_but_not_edit_others_attendance(client, make_user_employee, login):
