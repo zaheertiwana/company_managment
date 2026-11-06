@@ -117,16 +117,19 @@ def skipped_minutes_for_shift(total_minutes: int | None) -> int | None:
 
 
 def status_after_checkout(checkin_status: AttendanceStatus, total_minutes: int) -> AttendanceStatus:
-    """Checkout after 5 PM is fine — hours are duration-based, not clock-end based.
+    """After checkout, hours decide half-day; arrival only decides late vs present.
 
-    Late arrivals (after 11:00) keep LATE even when they make up the day later
-    (e.g. 11:00–18:00). Under-min hours mark HALF_DAY only when the day was not LATE.
+    - Under 5 hours → HALF_DAY (even if check-in was after 1 PM)
+    - 5+ hours and check-in after 11:00 (incl. after 1 PM) → LATE
+    - 5+ hours and on-time check-in → PRESENT
+
+    Check-in after 1 PM still shows HALF_DAY until checkout, then this recalculates.
     """
-    if checkin_status in (AttendanceStatus.LATE, AttendanceStatus.HALF_DAY):
-        return checkin_status
     if not _worked_full_day(total_minutes):
         return AttendanceStatus.HALF_DAY
-    return checkin_status
+    if checkin_status in (AttendanceStatus.LATE, AttendanceStatus.HALF_DAY):
+        return AttendanceStatus.LATE
+    return AttendanceStatus.PRESENT
 
 
 async def _get_today_row(db: AsyncSession, employee_id: uuid.UUID, work_date: date) -> Attendance | None:

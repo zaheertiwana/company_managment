@@ -69,15 +69,22 @@ def test_full_day_requires_at_least_five_hours():
 
 
 def test_late_stays_late_when_hours_made_up_after_five():
-    # 11:00–18:00 = 7h: full day hours, still LATE
+    # 11:01+ with 5+ hours → LATE; under 5 hours → HALF_DAY
     assert status_after_checkout(AttendanceStatus.LATE, 7 * 60) == AttendanceStatus.LATE
     assert status_after_checkout(AttendanceStatus.LATE, 5 * 60) == AttendanceStatus.LATE
-    assert status_after_checkout(AttendanceStatus.LATE, 4 * 60) == AttendanceStatus.LATE
+    assert status_after_checkout(AttendanceStatus.LATE, 4 * 60) == AttendanceStatus.HALF_DAY
 
 
 def test_present_under_five_hours_becomes_half_day():
     assert status_after_checkout(AttendanceStatus.PRESENT, 5 * 60) == AttendanceStatus.PRESENT
     assert status_after_checkout(AttendanceStatus.PRESENT, 4 * 60) == AttendanceStatus.HALF_DAY
+
+
+def test_after_1pm_checkin_becomes_late_when_five_plus_hours():
+    # Check-in after 1 PM is HALF_DAY until checkout; 5h 43m → LATE not HALF_DAY
+    assert status_after_checkout(AttendanceStatus.HALF_DAY, 5 * 60 + 43) == AttendanceStatus.LATE
+    assert status_after_checkout(AttendanceStatus.HALF_DAY, 5 * 60) == AttendanceStatus.LATE
+    assert status_after_checkout(AttendanceStatus.HALF_DAY, 4 * 60 + 59) == AttendanceStatus.HALF_DAY
 
 
 def test_skipped_minutes_against_seven_hour_shift():
@@ -103,8 +110,11 @@ def test_recompute_total_clears_when_checkout_removed():
 def test_derive_status_from_checkin_and_checkout():
     assert derive_attendance_status(_at(10, 0), None, None) == AttendanceStatus.PRESENT
     assert derive_attendance_status(_at(11, 15), None, None) == AttendanceStatus.LATE
+    assert derive_attendance_status(_at(14, 4), None, None) == AttendanceStatus.HALF_DAY
     assert derive_attendance_status(_at(10, 0), _at(12, 0), 120) == AttendanceStatus.HALF_DAY
     assert derive_attendance_status(_at(11, 15), _at(18, 15), 7 * 60) == AttendanceStatus.LATE
+    # 14:04–19:47 = 5h 43m → LATE (not HALF_DAY) once checked out
+    assert derive_attendance_status(_at(14, 4), _at(19, 47), 5 * 60 + 43) == AttendanceStatus.LATE
     assert derive_attendance_status(None, None, None) == AttendanceStatus.ABSENT
     assert (
         derive_attendance_status(None, None, None, preserve_leave=True) == AttendanceStatus.LEAVE

@@ -46,19 +46,25 @@ def upgrade() -> None:
     )
     start_mins = 10 * 60
 
-    # Checked-in rows: status from arrival + worked minutes.
+    # Checked-in rows:
+    # - no checkout yet: HALF_DAY if ≥13:00, else LATE if >11:00, else PRESENT
+    # - with checkout: HALF_DAY only if under 5h; else LATE if arrival after 11:00, else PRESENT
     op.execute(
         f"""
         UPDATE attendance
         SET status = CASE
-            WHEN ({local_mins}) - {start_mins} >= {HALF_DAY_AFTER}
+            WHEN check_out_time IS NULL OR total_minutes IS NULL THEN
+                CASE
+                    WHEN ({local_mins}) - {start_mins} >= {HALF_DAY_AFTER}
+                        THEN 'HALF_DAY'::attendance_status
+                    WHEN ({local_mins}) - {start_mins} > {LATE_AFTER}
+                        THEN 'LATE'::attendance_status
+                    ELSE 'PRESENT'::attendance_status
+                END
+            WHEN total_minutes < {MIN_FULL_DAY}
                 THEN 'HALF_DAY'::attendance_status
             WHEN ({local_mins}) - {start_mins} > {LATE_AFTER}
                 THEN 'LATE'::attendance_status
-            WHEN check_out_time IS NOT NULL
-                 AND total_minutes IS NOT NULL
-                 AND total_minutes < {MIN_FULL_DAY}
-                THEN 'HALF_DAY'::attendance_status
             ELSE 'PRESENT'::attendance_status
         END
         WHERE check_in_time IS NOT NULL
