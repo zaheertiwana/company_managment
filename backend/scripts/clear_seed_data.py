@@ -12,7 +12,6 @@ import argparse
 import asyncio
 
 from sqlalchemy import delete, or_, select
-
 from app.database import AsyncSessionLocal
 from app.models.client import Client
 from app.models.comment import Comment
