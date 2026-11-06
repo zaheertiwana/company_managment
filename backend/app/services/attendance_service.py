@@ -213,22 +213,66 @@ def _recompute_total_minutes(row: Attendance) -> None:
         row.total_minutes = None
 
 
+def _to_business_local(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc).astimezone(BUSINESS_TZ)
+    return value.astimezone(BUSINESS_TZ)
+
+
+def derive_attendance_status(
+    check_in_time: datetime | None,
+    check_out_time: datetime | None,
+    total_minutes: int | None,
+    *,
+    preserve_leave: bool = False,
+) -> AttendanceStatus:
+    """Status from check-in/out times. Leave is kept only when there is no check-in."""
+    if check_in_time is None:
+        return AttendanceStatus.LEAVE if preserve_leave else AttendanceStatus.ABSENT
+
+    checkin_status = _initial_status_for_checkin(_to_business_local(check_in_time))
+    if check_out_time is None or total_minutes is None:
+        return checkin_status
+    return status_after_checkout(checkin_status, total_minutes)
+
+
+def recompute_attendance_derived_fields(row: Attendance) -> None:
+    """Refresh total_minutes and status from the stored check-in/out times."""
+    preserve_leave = row.status == AttendanceStatus.LEAVE and row.check_in_time is None
+    _recompute_total_minutes(row)
+    row.status = derive_attendance_status(
+        row.check_in_time,
+        row.check_out_time,
+        row.total_minutes,
+        preserve_leave=preserve_leave,
+    )
+
+
 async def update_attendance(
     db: AsyncSession, current_user: CurrentUser, row: Attendance, payload: AttendanceUpdate
 ) -> Attendance:
-    """Admin/HR correction of a record — recomputes total_minutes from the
-    resulting check-in/out so Late by / Total / Short by stay consistent."""
+    """Admin/HR correction — total and status follow check-in/out times."""
     changes = payload.model_dump(exclude_unset=True)
+    # Status is derived from times; only LEAVE may be kept when there is no check-in.
+    requested_status = changes.pop("status", None)
     old_value = {field: getattr(row, field) for field in changes}
     for field, value in changes.items():
         setattr(row, field, value)
 
-    _recompute_total_minutes(row)
+    if row.check_in_time is None and (
+        requested_status == AttendanceStatus.LEAVE or row.status == AttendanceStatus.LEAVE
+    ):
+        row.status = AttendanceStatus.LEAVE
+        _recompute_total_minutes(row)
+    else:
+        recompute_attendance_derived_fields(row)
 
     await record_audit_log(
         db, user_id=current_user.id, action="update", entity_type="attendance",
         entity_id=row.id, old_value=jsonable_dict(old_value),
-        new_value=jsonable_dict({**changes, "total_minutes": row.total_minutes}),
+        new_value=jsonable_dict(
+            {**changes, "total_minutes": row.total_minutes, "status": row.status.value}
+        ),
     )
     await db.commit()
     await db.refresh(row)

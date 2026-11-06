@@ -44,7 +44,6 @@ export function AttendanceRow({
   const [editing, setEditing] = useState(false);
   const [checkIn, setCheckIn] = useState(toBusinessDateTimeInput(record.check_in_time));
   const [checkOut, setCheckOut] = useState(toBusinessDateTimeInput(record.check_out_time));
-  const [recordStatus, setRecordStatus] = useState<AttendanceStatus>(record.status);
   const [notes, setNotes] = useState(record.notes ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +58,6 @@ export function AttendanceRow({
         body: JSON.stringify({
           check_in_time: checkIn ? businessDateTimeInputToIso(checkIn) : null,
           check_out_time: checkOut ? businessDateTimeInputToIso(checkOut) : null,
-          status: recordStatus,
           notes: notes || null,
         }),
       });
@@ -107,17 +105,8 @@ export function AttendanceRow({
           </>
         )}
         <td className="px-6 py-3">
-          <select
-            value={recordStatus}
-            onChange={(e) => setRecordStatus(e.target.value as AttendanceStatus)}
-            className="h-9 rounded-md border border-border bg-background px-2 text-sm"
-          >
-            <option value="PRESENT">Present</option>
-            <option value="LATE">Late</option>
-            <option value="HALF_DAY">Half Day</option>
-            <option value="ABSENT">Absent</option>
-            <option value="LEAVE">Leave</option>
-          </select>
+          <Badge variant={STATUS_VARIANT[record.status]}>{record.status.replace("_", " ")}</Badge>
+          <p className="mt-1 text-xs text-muted-foreground">Auto from times</p>
         </td>
         <td className="px-6 py-3">
           <div className="flex flex-col gap-1">

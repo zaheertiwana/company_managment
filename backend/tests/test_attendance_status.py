@@ -9,10 +9,12 @@ from app.services.attendance_service import (
     _initial_status_for_checkin,
     _recompute_total_minutes,
     _worked_full_day,
+    derive_attendance_status,
     is_working_day,
     latest_absence_eligible_date,
     late_by_minutes_for_checkin,
     minutes_late_for_checkin,
+    recompute_attendance_derived_fields,
     skipped_minutes_for_shift,
     status_after_checkout,
 )
@@ -96,6 +98,28 @@ def test_recompute_total_clears_when_checkout_removed():
     _recompute_total_minutes(row)
     assert row.total_minutes is None
     assert skipped_minutes_for_shift(row.total_minutes) is None
+
+
+def test_derive_status_from_checkin_and_checkout():
+    assert derive_attendance_status(_at(10, 0), None, None) == AttendanceStatus.PRESENT
+    assert derive_attendance_status(_at(11, 15), None, None) == AttendanceStatus.LATE
+    assert derive_attendance_status(_at(10, 0), _at(12, 0), 120) == AttendanceStatus.HALF_DAY
+    assert derive_attendance_status(_at(11, 15), _at(18, 15), 7 * 60) == AttendanceStatus.LATE
+    assert derive_attendance_status(None, None, None) == AttendanceStatus.ABSENT
+    assert (
+        derive_attendance_status(None, None, None, preserve_leave=True) == AttendanceStatus.LEAVE
+    )
+
+
+def test_recompute_derived_fields_updates_stale_late_status():
+    row = Attendance(
+        check_in_time=_at(10, 45),
+        check_out_time=None,
+        total_minutes=None,
+        status=AttendanceStatus.LATE,
+    )
+    recompute_attendance_derived_fields(row)
+    assert row.status == AttendanceStatus.PRESENT
 
 
 def test_recompute_total_from_updated_times():
