@@ -17,7 +17,7 @@ import type { Attendance, AttendanceStatus } from "@/types";
 
 const STATUS_VARIANT: Record<AttendanceStatus, "success" | "secondary" | "warning" | "destructive"> = {
   PRESENT: "success",
-  LATE: "warning",
+  LATE: "secondary", // legacy; no longer assigned
   HALF_DAY: "secondary",
   ABSENT: "destructive",
   LEAVE: "secondary",
@@ -99,10 +99,9 @@ export function AttendanceRow({
         </td>
         <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.total_minutes)}</td>
         {showAdminMetrics && (
-          <>
-            <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.late_minutes ?? null)}</td>
-            <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.skipped_minutes ?? null)}</td>
-          </>
+          <td className="px-6 py-3 text-muted-foreground">
+            {formatDuration(record.skipped_minutes ?? null)}
+          </td>
         )}
         <td className="px-6 py-3">
           <Badge variant={STATUS_VARIANT[record.status]}>{record.status.replace("_", " ")}</Badge>
@@ -133,10 +132,9 @@ export function AttendanceRow({
       <td className="px-6 py-3 text-muted-foreground">{formatBusinessTime(record.check_out_time)}</td>
       <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.total_minutes)}</td>
       {showAdminMetrics && (
-        <>
-          <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.late_minutes ?? null)}</td>
-          <td className="px-6 py-3 text-muted-foreground">{formatDuration(record.skipped_minutes ?? null)}</td>
-        </>
+        <td className="px-6 py-3 text-muted-foreground">
+          {formatDuration(record.skipped_minutes ?? null)}
+        </td>
       )}
       <td className="px-6 py-3">
         <Badge variant={STATUS_VARIANT[record.status]}>{record.status.replace("_", " ")}</Badge>

@@ -124,8 +124,8 @@ export function MonthlyAttendanceReportPanel({ employees }: { employees: Employe
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Presents = Present + Late + Half Day. Short by is the sum of minutes short of the 7-hour
-          shift for days with check-out.
+          Presents = Present + Half Day. Short by is the sum of minutes short of the 7-hour shift
+          for days with check-out.
         </p>
 
         <div className="overflow-x-auto rounded-md border border-border">

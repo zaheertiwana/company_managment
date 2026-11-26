@@ -57,7 +57,7 @@ class DailyWorkStatus(str, enum.Enum):
 
 class AttendanceStatus(str, enum.Enum):
     PRESENT = "PRESENT"
-    LATE = "LATE"
+    LATE = "LATE"  # legacy DB value; no longer assigned by app logic
     ABSENT = "ABSENT"
     HALF_DAY = "HALF_DAY"
     LEAVE = "LEAVE"

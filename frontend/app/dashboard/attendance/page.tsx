@@ -85,12 +85,7 @@ export default async function AttendancePage() {
                 <th className="px-6 py-3 font-medium">Check In</th>
                 <th className="px-6 py-3 font-medium">Check Out</th>
                 <th className="px-6 py-3 font-medium">Total</th>
-                {canCorrect && (
-                  <>
-                    <th className="px-6 py-3 font-medium">Late by</th>
-                    <th className="px-6 py-3 font-medium">Short by</th>
-                  </>
-                )}
+                {canCorrect && <th className="px-6 py-3 font-medium">Short by</th>}
                 <th className="px-6 py-3 font-medium">Status</th>
                 <th className="px-6 py-3 font-medium" />
               </tr>
@@ -107,7 +102,7 @@ export default async function AttendancePage() {
               ))}
               {records.length === 0 && (
                 <tr>
-                  <td colSpan={canCorrect ? 9 : 7} className="px-6 py-8 text-center text-muted-foreground">
+                  <td colSpan={canCorrect ? 8 : 7} className="px-6 py-8 text-center text-muted-foreground">
                     No attendance records yet.
                   </td>
                 </tr>

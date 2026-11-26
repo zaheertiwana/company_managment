@@ -123,8 +123,6 @@ export interface Attendance {
   check_in_time: string | null;
   check_out_time: string | null;
   total_minutes: number | null;
-  /** Minutes after 11:00 when late; null when on time (≤11:00) or no check-in. */
-  late_minutes: number | null;
   /** Minutes short of the 7-hour shift; null when complete or not checked out. */
   skipped_minutes: number | null;
   status: AttendanceStatus;
@@ -205,7 +203,6 @@ export interface EmployeeReport {
   project_count: number;
   total_hours_logged: number;
   attendance_present: number;
-  attendance_late: number;
   attendance_absent: number;
   attendance_half_day: number;
 }
@@ -223,6 +220,21 @@ export interface MonthlyAttendanceReport {
   year: number;
   month: number;
   rows: MonthlyAttendanceRow[];
+}
+
+export interface WorkReportEntry {
+  id: string;
+  employee_id: string;
+  employee_code: string;
+  full_name: string;
+  work_date: string;
+  description: string;
+}
+
+export interface WorkReport {
+  date_from: string;
+  date_to: string;
+  entries: WorkReportEntry[];
 }
 
 export interface AuditLogEntry {

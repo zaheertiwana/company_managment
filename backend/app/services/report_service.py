@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.models.attendance import Attendance
 from app.models.client import Client
+from app.models.daily_work import DailyWorkUpdate
 from app.models.employee import Employee
 from app.models.enums import AttendanceStatus, EmploymentStatus, ProjectStatus
 from app.models.project import Project, ProjectMember
@@ -20,9 +21,7 @@ from app.services.attendance_service import skipped_minutes_for_shift
 
 BUSINESS_TZ = ZoneInfo(settings.business_timezone)
 
-PRESENT_STATUSES = frozenset(
-    {AttendanceStatus.PRESENT, AttendanceStatus.LATE, AttendanceStatus.HALF_DAY}
-)
+PRESENT_STATUSES = frozenset({AttendanceStatus.PRESENT, AttendanceStatus.HALF_DAY})
 
 
 async def get_company_report(db: AsyncSession) -> dict:
@@ -53,7 +52,7 @@ async def get_company_report(db: AsyncSession) -> dict:
     present_today = await count(
         select(Attendance.id).where(
             Attendance.work_date == today_local,
-            Attendance.status.in_([AttendanceStatus.PRESENT, AttendanceStatus.LATE]),
+            Attendance.status.in_([AttendanceStatus.PRESENT, AttendanceStatus.HALF_DAY]),
         )
     )
 
@@ -107,7 +106,6 @@ async def get_employee_report(db: AsyncSession, employee_id: uuid.UUID) -> dict:
         "project_count": project_count,
         "total_hours_logged": total_hours,
         "attendance_present": attendance_counts.get(AttendanceStatus.PRESENT, 0),
-        "attendance_late": attendance_counts.get(AttendanceStatus.LATE, 0),
         "attendance_absent": attendance_counts.get(AttendanceStatus.ABSENT, 0),
         "attendance_half_day": attendance_counts.get(AttendanceStatus.HALF_DAY, 0),
     }
@@ -203,6 +201,70 @@ def build_monthly_attendance_excel(report: dict) -> bytes:
                 row["presents"],
                 row["absents"],
                 format_short_by_minutes(row["short_by_minutes"]),
+            ]
+        )
+    buffer = BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
+async def get_work_report(
+    db: AsyncSession,
+    *,
+    date_from: date,
+    date_to: date,
+    employee_id: uuid.UUID | None = None,
+) -> dict:
+    if date_to < date_from:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "date_to must be on or after date_from")
+
+    query = (
+        select(DailyWorkUpdate, Employee)
+        .join(Employee, Employee.id == DailyWorkUpdate.employee_id)
+        .where(
+            DailyWorkUpdate.work_date >= date_from,
+            DailyWorkUpdate.work_date <= date_to,
+            Employee.deleted_at.is_(None),
+        )
+    )
+    if employee_id is not None:
+        query = query.where(DailyWorkUpdate.employee_id == employee_id)
+
+    result = await db.execute(
+        query.order_by(DailyWorkUpdate.work_date.desc(), Employee.full_name, DailyWorkUpdate.created_at.desc())
+    )
+    entries = []
+    for entry, employee in result.all():
+        entries.append(
+            {
+                "id": entry.id,
+                "employee_id": employee.id,
+                "employee_code": employee.employee_code,
+                "full_name": employee.full_name,
+                "work_date": entry.work_date.isoformat(),
+                "description": entry.description,
+            }
+        )
+
+    return {
+        "date_from": date_from.isoformat(),
+        "date_to": date_to.isoformat(),
+        "entries": entries,
+    }
+
+
+def build_work_report_excel(report: dict) -> bytes:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Work Report"[:31]
+    ws.append(["Employee Code", "Employee Name", "Date", "Description"])
+    for entry in report["entries"]:
+        ws.append(
+            [
+                entry["employee_code"],
+                entry["full_name"],
+                entry["work_date"],
+                entry["description"],
             ]
         )
     buffer = BytesIO()

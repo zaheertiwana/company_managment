@@ -21,7 +21,6 @@ class EmployeeReportOut(BaseModel):
     project_count: int
     total_hours_logged: float
     attendance_present: int
-    attendance_late: int
     attendance_absent: int
     attendance_half_day: int
 
@@ -39,3 +38,18 @@ class MonthlyAttendanceReportOut(BaseModel):
     year: int
     month: int
     rows: list[MonthlyAttendanceRowOut]
+
+
+class WorkReportEntryOut(BaseModel):
+    id: uuid.UUID
+    employee_id: uuid.UUID
+    employee_code: str
+    full_name: str
+    work_date: str
+    description: str
+
+
+class WorkReportOut(BaseModel):
+    date_from: str
+    date_to: str
+    entries: list[WorkReportEntryOut]
