@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Domain used to auto-generate a new employee's login email from their name.
     company_email_domain: str = "imta.dev"
 
+    # When true, signed-in users can do nothing: every API route except login/logout/me and
+    # the public website is refused. The frontend shows only the warning screen.
+    portal_locked: bool = True
+
 
 @lru_cache
 def get_settings() -> Settings:

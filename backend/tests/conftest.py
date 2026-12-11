@@ -10,6 +10,8 @@ from sqlalchemy.pool import NullPool
 
 os.environ.setdefault("JWT_SECRET", "test-secret")
 os.environ.setdefault("JWT_REFRESH_SECRET", "test-refresh-secret")
+# The existing suite exercises every feature, so it runs with the portal unlocked.
+os.environ.setdefault("PORTAL_LOCKED", "false")
 os.environ.setdefault(
     "DATABASE_URL",
     os.environ.get("TEST_DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/company_management_test"),

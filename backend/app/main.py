@@ -104,6 +104,32 @@ async def add_secure_headers(request: Request, call_next):
     return response
 
 
+# While the portal is locked, only these API routes are allowed. Everything else under
+# /api/ is refused, so the warning cannot be bypassed by calling the API directly.
+PORTAL_LOCK_ALLOWED_PATHS = {
+    "/api/health",
+    "/api/auth/login",
+    "/api/auth/refresh",
+    "/api/auth/logout",
+    "/api/auth/me",
+}
+PORTAL_LOCK_ALLOWED_PREFIXES = ("/api/public/",)
+PORTAL_LOCKED_MESSAGE = "Portal access suspended due to outstanding dues. Please clear Zaheer's dues to restore access."
+
+
+@app.middleware("http")
+async def enforce_portal_lock(request: Request, call_next):
+    path = request.url.path.rstrip("/") or "/"
+    if (
+        settings.portal_locked
+        and path.startswith("/api/")
+        and path not in PORTAL_LOCK_ALLOWED_PATHS
+        and not path.startswith(PORTAL_LOCK_ALLOWED_PREFIXES)
+    ):
+        return JSONResponse(status_code=403, content={"detail": PORTAL_LOCKED_MESSAGE})
+    return await call_next(request)
+
+
 async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
     return JSONResponse(status_code=429, content={"detail": "Too many requests, please try again later."})
 

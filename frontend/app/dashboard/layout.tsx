@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ChangePasswordButton } from "@/components/dashboard/change-password-button";
 import { LogoutButton } from "@/components/dashboard/logout-button";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
+import { PORTAL_LOCKED, PortalWarning } from "@/components/dashboard/portal-warning";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { ToastProvider } from "@/components/ui/toast-provider";
 import { ApiError, serverApiFetch } from "@/lib/server-api";
@@ -16,6 +17,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     if (err instanceof ApiError && err.status === 401) redirect("/login");
     throw err;
   }
+
+  // Signed-in users see only the warning: no sidebar, header or page content.
+  if (PORTAL_LOCKED) return <PortalWarning />;
 
   const notifications = await serverApiFetch<AppNotification[]>("/api/notifications").catch(
     () => [] as AppNotification[]
