@@ -30,7 +30,7 @@ class Settings(BaseSettings):
 
     # When true, signed-in users can do nothing: every API route except login/logout/me and
     # the public website is refused. The frontend shows only the warning screen.
-    portal_locked: bool = True
+    portal_locked: bool = False
 
 
 @lru_cache
