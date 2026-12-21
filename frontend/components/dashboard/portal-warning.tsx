@@ -1,7 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 
 /** Set to true to show the warning and lock the portal; false = normal dashboard. */
-export const PORTAL_LOCKED = false;
+export const PORTAL_LOCKED = true;
 
 const WARNING_TITLE = "Payment Pending";
 const WARNING_MESSAGE =
