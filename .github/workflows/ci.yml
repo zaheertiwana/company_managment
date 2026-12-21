@@ -91,7 +91,9 @@ jobs:
             git pull --ff-only origin main
 
             echo "Building and restarting containers..."
-            docker compose up -d --build
+            # --force-recreate ensures containers are replaced with the freshly
+            # built images (plain `up` can leave an old container running).
+            docker compose up -d --build --force-recreate
 
             echo "Checking containers..."
             docker compose ps
